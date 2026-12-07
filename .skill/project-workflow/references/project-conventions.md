@@ -22,3 +22,7 @@ Check and reuse these components (importing from `@/components/ui/<name>`) befor
 - Keep components in JavaScript (`.vue` with `<script setup>`, `.js` helpers).
 - Use `@/` path aliases instead of deep relative imports (`../../`).
 - Keep styling consistent with Tailwind v4 tokens and CSS variables in `src/style.css`.
+- **Icons over Emojis:** Always use `@lucide/vue` icons in UI instead of Unicode emojis.
+- **Best-Practice Structure:** Separate static data (`src/data/`), pure logic/helpers (`src/lib/`), and UI components (`src/components/`).
+- **Basic, Readable Code:** Favor simple, straightforward JavaScript and Vue patterns over over-engineering.
+- **English Comments:** Write code comments in concise, clear English.
