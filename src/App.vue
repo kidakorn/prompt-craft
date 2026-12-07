@@ -20,6 +20,7 @@ import {
 } from '@/lib/promptApi'
 
 const HISTORY_KEY = 'promptcraft_history_v1'
+const THEME_KEY = 'promptcraft_theme_v1'
 
 function createDefaultForm() {
   return {
@@ -39,7 +40,7 @@ function createDefaultForm() {
 }
 
 const form = reactive(createDefaultForm())
-const isDark = ref(false)
+const isDark = ref(initTheme())
 const sections = ref([])
 const rawPrompt = ref('')
 const isRawMode = ref(false)
@@ -163,9 +164,28 @@ function loadFromHistory(item) {
   toast.info('โหลด Prompt จากประวัติแล้ว')
 }
 
+// Load saved theme from localStorage or fall back to system preference
+function initTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY)
+    const dark = saved !== null
+      ? saved === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches
+    document.documentElement.classList.toggle('dark', dark)
+    return dark
+  } catch {
+    return false
+  }
+}
+
 function toggleTheme() {
   isDark.value = !isDark.value
   document.documentElement.classList.toggle('dark', isDark.value)
+  try {
+    localStorage.setItem(THEME_KEY, isDark.value ? 'dark' : 'light')
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 function handleModeChange(newMode) {
