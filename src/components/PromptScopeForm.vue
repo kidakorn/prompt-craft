@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import {
   Image as ImageIcon,
   Video,
@@ -9,6 +9,9 @@ import {
   Mic,
   Wand2,
   SlidersHorizontal,
+  Sparkles,
+  Trophy,
+  UserRound,
 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +38,11 @@ import {
   ASPECT_RATIOS,
   VIDEO_CAMERA_MOVEMENTS,
   VOICEOVER_PERSONAS,
+  ANIME_STYLES,
+  FOOTBALL_SCENES,
+  LIVERPOOL_KITS,
+  PLAYER_CELEBRATIONS,
+  LIVERPOOL_PLAYERS,
 } from '@/data/promptOptions'
 
 const props = defineProps({
@@ -44,18 +52,26 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['generate', 'mode-change'])
+const emit = defineEmits(['generate', 'mode-change', 'preset-change'])
 
-const fileInputRef = ref(null)
+const productFileInputRef = ref(null)
+const referenceFileInputRef = ref(null)
 const isDragging = ref(false)
+const isReferenceDragging = ref(false)
 
-// Handle image files for product reference
-function handleFiles(fileList) {
+const subjectPlaceholder = computed(() =>
+  props.form.contentPreset === 'football-reel'
+    ? 'เช่น นักเตะอนิเมะผมแดงฉลองประตูใต้แสงไฟสนามกลางคืน ฝูงชนโบกผ้าพันคอแดงขาว...'
+    : 'เช่น หญิงสาวชาวไทยถือขวดเซรั่ม ยิ้มสดใส บนโต๊ะเครื่องแป้งมินิมอล แสงเช้าธรรมชาติ...'
+)
+
+// Handle image files for a target array (product or reference)
+function handleFiles(fileList, target) {
   const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'))
   for (const file of files) {
     const reader = new FileReader()
     reader.onload = (e) => {
-      props.form.productImages.push({
+      target.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: file.name,
         url: e.target?.result || '',
@@ -65,28 +81,69 @@ function handleFiles(fileList) {
   }
 }
 
-function onFileChange(event) {
-  handleFiles(event.target.files)
+function onProductFileChange(event) {
+  handleFiles(event.target.files, props.form.productImages)
   event.target.value = ''
 }
 
-function onDrop(event) {
+function onProductDrop(event) {
   isDragging.value = false
-  handleFiles(event.dataTransfer?.files)
+  handleFiles(event.dataTransfer?.files, props.form.productImages)
 }
 
-function removeProductImage(id) {
-  const idx = props.form.productImages.findIndex((img) => img.id === id)
-  if (idx !== -1) props.form.productImages.splice(idx, 1)
+function onReferenceFileChange(event) {
+  handleFiles(event.target.files, props.form.referenceImages)
+  event.target.value = ''
+}
+
+function onReferenceDrop(event) {
+  isReferenceDragging.value = false
+  handleFiles(event.dataTransfer?.files, props.form.referenceImages)
+}
+
+function removeImage(target, id) {
+  const idx = target.findIndex((img) => img.id === id)
+  if (idx !== -1) target.splice(idx, 1)
 }
 </script>
 
 <template>
   <div class="space-y-4">
+    <!-- Content Preset -->
     <Card>
       <CardHeader class="pb-3">
         <CardTitle class="flex items-center gap-2 text-base">
           <SlidersHorizontal class="size-4 text-primary" />
+          ประเภทคอนเทนต์ (Content Preset)
+        </CardTitle>
+        <CardDescription>
+          เลือกประเภทคอนเทนต์เพื่อปรับฟอร์มและ Prompt ให้ตรงกับงาน
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent>
+        <Tabs
+          :model-value="form.contentPreset"
+          @update:model-value="(val) => emit('preset-change', val)"
+        >
+          <TabsList class="grid w-full grid-cols-2">
+            <TabsTrigger value="product" class="gap-2">
+              <ShoppingBag class="size-4" />
+              สินค้าปักตะกร้า
+            </TabsTrigger>
+            <TabsTrigger value="football-reel" class="gap-2">
+              <Trophy class="size-4" />
+              Liverpool Reel
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader class="pb-3">
+        <CardTitle class="flex items-center gap-2 text-base">
+          <Wand2 class="size-4 text-primary" />
           กำหนดสโคป Prompt
         </CardTitle>
         <CardDescription>
@@ -119,7 +176,7 @@ function removeProductImage(id) {
             id="subject"
             v-model="form.subject"
             rows="3"
-            placeholder="เช่น หญิงสาวชาวไทยถือขวดเซรั่ม ยิ้มสดใส บนโต๊ะเครื่องแป้งมินิมอล แสงเช้าธรรมชาติ..."
+            :placeholder="subjectPlaceholder"
           />
         </div>
 
@@ -141,6 +198,9 @@ function removeProductImage(id) {
                 </SelectItem>
               </SelectContent>
             </Select>
+            <p v-if="form.animeEnabled" class="text-[11px] text-muted-foreground">
+              เปิดโหมดอนิเมะอยู่ — จะใช้สไตล์อนิเมะแทนตัวเลือกนี้
+            </p>
           </div>
 
           <div class="space-y-1.5">
@@ -183,8 +243,103 @@ function removeProductImage(id) {
       </CardContent>
     </Card>
 
+    <!-- Anime Mode Card -->
+    <Card :class="form.animeEnabled ? 'border-primary/50' : ''">
+      <CardHeader class="py-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <Sparkles class="size-4 text-primary" />
+            <div>
+              <CardTitle class="text-sm">โหมดอนิเมะ (Anime Mode)</CardTitle>
+              <CardDescription class="text-xs">
+                แปลงเป็นตัวละครอนิเมะดั้งเดิม ไม่ลอกบุคคลจริง
+              </CardDescription>
+            </div>
+          </div>
+          <Switch v-model="form.animeEnabled" />
+        </div>
+      </CardHeader>
+
+      <CardContent v-if="form.animeEnabled" class="space-y-3 pt-0">
+        <div class="space-y-1">
+          <Label class="text-xs">สไตล์อนิเมะ (Anime Style)</Label>
+          <Select v-model="form.animeStyle">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="a in ANIME_STYLES"
+                :key="a.value"
+                :value="a.value"
+              >
+                {{ a.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div class="space-y-1">
+          <Label for="characterDesc" class="text-xs">รายละเอียดตัวละคร / ชุด / ฉาก</Label>
+          <Textarea
+            id="characterDesc"
+            v-model="form.characterDesc"
+            rows="2"
+            placeholder="เช่น นักเตะอนิเมะผมแดง ใส่ชุดโทนแดงขาว ไม่ระบุชื่อ ไม่มีหมายเลขเสื้อ..."
+          />
+        </div>
+
+        <!-- Person Reference Upload -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-1.5">
+            <UserRound class="size-3.5 text-muted-foreground" />
+            <Label class="text-xs">รูปอ้างอิงบุคคล (ใช้เป็นแค่ท่าทาง/องค์ประกอบ)</Label>
+          </div>
+          <div
+            class="border border-dashed rounded-md p-3 text-center cursor-pointer transition-colors"
+            :class="isReferenceDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60'"
+            @click="referenceFileInputRef?.click()"
+            @dragover.prevent="isReferenceDragging = true"
+            @dragleave.prevent="isReferenceDragging = false"
+            @drop.prevent="onReferenceDrop"
+          >
+            <input
+              ref="referenceFileInputRef"
+              type="file"
+              accept="image/*"
+              multiple
+              class="hidden"
+              @change="onReferenceFileChange"
+            />
+            <Upload class="size-4 mx-auto mb-1 text-muted-foreground" />
+            <p class="text-xs font-medium">คลิกหรือลากรูปบุคคลมาวางที่นี่</p>
+            <p class="text-[11px] text-muted-foreground mt-0.5">
+              ระบบจะสั่งให้ "รีสไตล์เป็นตัวละครอนิเมะ" ไม่ลอกใบหน้าจริง
+            </p>
+          </div>
+
+          <div v-if="form.referenceImages.length > 0" class="grid grid-cols-4 gap-2">
+            <div
+              v-for="img in form.referenceImages"
+              :key="img.id"
+              class="relative border rounded-md overflow-hidden aspect-square bg-muted"
+            >
+              <img :src="img.url" :alt="img.name" class="w-full h-full object-cover" />
+              <button
+                type="button"
+                class="absolute top-1 right-1 bg-background/80 hover:bg-destructive hover:text-destructive-foreground rounded-full p-0.5"
+                @click="removeImage(form.referenceImages, img.id)"
+              >
+                <X class="size-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
     <!-- Product Showcase / Affiliate Card -->
-    <Card :class="form.isProductMode ? 'border-primary/50' : ''">
+    <Card v-if="form.contentPreset === 'product'" :class="form.isProductMode ? 'border-primary/50' : ''">
       <CardHeader class="py-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -205,18 +360,18 @@ function removeProductImage(id) {
         <div
           class="border border-dashed rounded-md p-3 text-center cursor-pointer transition-colors"
           :class="isDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60'"
-          @click="fileInputRef?.click()"
+          @click="productFileInputRef?.click()"
           @dragover.prevent="isDragging = true"
           @dragleave.prevent="isDragging = false"
-          @drop.prevent="onDrop"
+          @drop.prevent="onProductDrop"
         >
           <input
-            ref="fileInputRef"
+            ref="productFileInputRef"
             type="file"
             accept="image/*"
             multiple
             class="hidden"
-            @change="onFileChange"
+            @change="onProductFileChange"
           />
           <Upload class="size-4 mx-auto mb-1 text-muted-foreground" />
           <p class="text-xs font-medium">คลิกหรือลากรูปสินค้ามาวางที่นี่</p>
@@ -233,7 +388,7 @@ function removeProductImage(id) {
             <button
               type="button"
               class="absolute top-1 right-1 bg-background/80 hover:bg-destructive hover:text-destructive-foreground rounded-full p-0.5"
-              @click="removeProductImage(img.id)"
+              @click="removeImage(form.productImages, img.id)"
             >
               <X class="size-3" />
             </button>
@@ -257,6 +412,140 @@ function removeProductImage(id) {
               placeholder="เช่น โลโก้ชัด ขวดสีส้มใส"
             />
           </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    <!-- Football Reel Card -->
+    <Card v-if="form.contentPreset === 'football-reel'">
+      <CardHeader class="py-3">
+        <div class="flex items-center gap-2">
+          <Trophy class="size-4 text-primary" />
+          <div>
+            <CardTitle class="text-sm">Liverpool Reel (ฟุตบอล)</CardTitle>
+            <CardDescription class="text-xs">
+              เลือกฉาก และเปิดโหมดการ์ตูนนักเตะเพื่อเลี่ยงบุคคลจริง
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent class="space-y-4 pt-0">
+        <div class="space-y-1">
+          <Label class="text-xs">ฉากที่ต้องการ</Label>
+          <Select v-model="form.footballScene">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="fs in FOOTBALL_SCENES"
+                :key="fs.value"
+                :value="fs.value"
+              >
+                {{ fs.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div class="space-y-1">
+          <Label class="text-xs">ชุดแข่ง (Kit)</Label>
+          <Select v-model="form.kitChoice">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="k in LIVERPOOL_KITS"
+                :key="k.value"
+                :value="k.value"
+              >
+                {{ k.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <!-- Cartoon Player Mascot Mode -->
+        <div
+          class="border rounded-md p-3 space-y-3"
+          :class="form.mascotEnabled ? 'border-primary/50 bg-primary/5' : 'border-border'"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <Sparkles class="size-4 text-primary" />
+              <div>
+                <Label class="text-xs font-medium">โหมดการ์ตูนนักเตะ (Cartoon Player)</Label>
+                <p class="text-[11px] text-muted-foreground">
+                  สร้างตัวละครการ์ตูนจากโปรไฟล์ ไม่ระบุชื่อ/ใบหน้าจริง
+                </p>
+              </div>
+            </div>
+            <Switch v-model="form.mascotEnabled" />
+          </div>
+
+          <template v-if="form.mascotEnabled">
+            <div class="space-y-1">
+              <Label class="text-xs">เลือกนักเตะ (เป็นแนวทาง ไม่ใส่ชื่อจริง)</Label>
+              <Select v-model="form.playerProfile">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="p in LIVERPOOL_PLAYERS"
+                    :key="p.value"
+                    :value="p.value"
+                  >
+                    {{ p.name }} — {{ p.role }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div class="space-y-1">
+              <Label class="text-xs">ท่าฉลอง (Celebration)</Label>
+              <Select v-model="form.playerCelebration">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="c in PLAYER_CELEBRATIONS"
+                    :key="c.value"
+                    :value="c.value"
+                  >
+                    {{ c.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <Label class="text-xs font-medium">ใส่ชื่อนักเตะจริงใน Prompt</Label>
+                <p class="text-[11px] text-muted-foreground">
+                  เสี่ยงโดน Gemini บล็อก (บุคคลสาธารณะ)
+                </p>
+              </div>
+              <Switch v-model="form.includeRealName" />
+            </div>
+
+            <div
+              v-if="form.includeRealName"
+              class="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 text-[11px] text-amber-700 dark:text-amber-300"
+            >
+              เปิดใส่ชื่อจริงอยู่ — Gemini มีโอกาสปฏิเสธสูงมาก แนะนำปิดไว้
+            </div>
+
+            <div
+              v-if="form.referenceImages.length > 0"
+              class="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 text-[11px] text-amber-700 dark:text-amber-300"
+            >
+              ตรวจพบรูปแนบ — ถ้าเป็นรูปนักเตะจริง Gemini อาจบล็อกจากตัวรูป แม้ prompt จะสั่งเป็นการ์ตูน แนะนำไม่แนบรูปจริงหรือเบลอหน้าก่อน
+            </div>
+          </template>
         </div>
       </CardContent>
     </Card>

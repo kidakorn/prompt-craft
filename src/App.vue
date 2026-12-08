@@ -25,6 +25,7 @@ const THEME_KEY = 'promptcraft_theme_v1'
 function createDefaultForm() {
   return {
     mode: 'image',
+    contentPreset: 'product',
     subject: '',
     style: 'photorealistic',
     aspectRatio: '9:16',
@@ -32,6 +33,16 @@ function createDefaultForm() {
     productImages: [],
     productName: '',
     productHighlights: '',
+    animeEnabled: false,
+    animeStyle: 'anime-cinematic',
+    characterDesc: '',
+    footballScene: 'anfield-night',
+    kitChoice: 'home',
+    referenceImages: [],
+    mascotEnabled: false,
+    playerProfile: 'salah',
+    playerCelebration: 'knee-slide',
+    includeRealName: false,
     cameraMovement: 'slow-push',
     enableVoiceover: true,
     voicePersona: 'female-friendly',
@@ -136,6 +147,7 @@ async function saveHistory(promptText) {
   const entry = {
     id: Date.now(),
     mode: form.mode,
+    preset: form.contentPreset,
     ratio: form.aspectRatio,
     text: promptText,
     createdAt: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
@@ -192,6 +204,14 @@ function handleModeChange(newMode) {
   form.mode = newMode
 }
 
+function handlePresetChange(preset) {
+  form.contentPreset = preset
+  if (preset === 'football-reel') {
+    form.isProductMode = false
+    form.mode = 'video' // reels are always video, so the Voiceover card stays visible
+  }
+}
+
 async function generatePrompt() {
   sections.value = buildPromptSections(form)
   isRawMode.value = false
@@ -243,7 +263,7 @@ function resetAll() {
           <div>
             <h1 class="text-sm sm:text-base font-bold leading-none">PromptCraft Studio</h1>
             <p class="text-[11px] text-muted-foreground hidden sm:block">
-              สร้าง Prompt รูปภาพ & วิดีโอ สินค้าปักตะกร้า และเสียงพากย์
+              สินค้าปักตะกร้า • Liverpool Reel • โหมดอนิเมะ
             </p>
           </div>
         </div>
@@ -269,6 +289,7 @@ function resetAll() {
             :form="form"
             @generate="generatePrompt"
             @mode-change="handleModeChange"
+            @preset-change="handlePresetChange"
           />
         </div>
 
@@ -313,6 +334,7 @@ function resetAll() {
                 >
                   <div class="flex items-center gap-1.5">
                     <Badge variant="secondary" class="text-[10px] uppercase">{{ item.mode }}</Badge>
+                    <Badge v-if="item.preset === 'football-reel'" variant="default" class="text-[10px]">Liverpool</Badge>
                     <Badge v-if="item.ratio" variant="outline" class="text-[10px]">{{ item.ratio }}</Badge>
                     <span class="text-[10px] text-muted-foreground ml-auto">{{ item.createdAt }}</span>
                   </div>

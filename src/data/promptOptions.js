@@ -86,8 +86,293 @@ export const VOICEOVER_PERSONAS = [
   { value: 'male-calm', label: 'ผู้ชาย — ทุ้มนุ่ม สุขุม', prompt: 'calm, deep warm male voiceover, smooth premium storytelling tone' },
 ]
 
+export const CONTENT_PRESETS = [
+  { value: 'product', label: 'สินค้าปักตะกร้า (TikTok Shop)' },
+  { value: 'football-reel', label: 'Liverpool Reel (เพจฟุตบอล)' },
+]
+
+export const ANIME_STYLES = [
+  {
+    value: 'anime-cinematic',
+    label: 'อนิเมะสายภาพยนตร์ (Cinematic)',
+    prompt: 'cinematic anime film look, volumetric lighting, detailed atmospheric backgrounds, dramatic color grading, smooth high-budget animation',
+  },
+  {
+    value: 'anime-shonen',
+    label: 'อนิเมะสไตล์โชเน็น (Shonen)',
+    prompt: 'dynamic shonen anime action style, bold clean linework, high-contrast cel shading, energetic impact frames',
+  },
+  {
+    value: 'anime-chibi',
+    label: 'น่ารักชิบิ (Chibi)',
+    prompt: 'cute chibi anime style, oversized expressive eyes, soft pastel colors, rounded adorable proportions',
+  },
+  {
+    value: 'anime-manga',
+    label: 'มังงะขาวดำ (Manga Ink)',
+    prompt: 'black-and-white manga ink illustration style, screentone shading, expressive halftone patterns, clean ink lines',
+  },
+  {
+    value: 'anime-2_5d',
+    label: '2.5D Cel-Shaded CG',
+    prompt: '2.5D cel-shaded CG anime style, smooth stylized 3D forms, clean toon shading, soft global illumination',
+  },
+  {
+    value: 'anime-90s',
+    label: 'อนิเมะย้อนยุค 90s',
+    prompt: 'retro 1990s cel anime style, soft film grain, hand-painted backgrounds, warm nostalgic palette',
+  },
+]
+
+export const FOOTBALL_SCENES = [
+  {
+    value: 'anfield-night',
+    label: 'แอนฟิลด์ค่ำคืน (Anfield Night)',
+    prompt: 'inside Anfield stadium at night, floodlights blazing, packed roaring stands, red-and-white atmosphere',
+  },
+  {
+    value: 'the-kop',
+    label: 'เดอะ ค็อป (The Kop)',
+    prompt: 'the Kop stand packed with fans waving red-and-white scarves and flags, a wall of red',
+  },
+  {
+    value: 'ynwa',
+    label: "You'll Never Walk Alone",
+    prompt: 'fans singing the anthem with scarves held high, an emotional wall of red, night atmosphere',
+  },
+  {
+    value: 'goal-celebration',
+    label: 'ฉลองประตู (Goal Celebration)',
+    prompt: 'joyful goal celebration moment, red-and-white streamers and confetti, dramatic wide shot',
+  },
+  {
+    value: 'trophy-lift',
+    label: 'ชูถ้วยรางวัล (Trophy Lift)',
+    prompt: 'lifting a trophy in celebration, red-and-white confetti raining down, dramatic lighting',
+  },
+  {
+    value: 'tunnel-walkout',
+    label: 'เดินเข้าสนาม (Tunnel Walkout)',
+    prompt: 'players walking out of the tunnel onto the pitch, red-tinted tunnel lights, roaring crowd',
+  },
+]
+
+export const LIVERPOOL_KITS = [
+  {
+    value: 'home',
+    label: 'เหย้า — แดง (Home)',
+    prompt: 'the 2025-26 Liverpool home kit: classic strawberry-red shirt with white adidas three-stripe shoulders, red shorts, red socks with white trim',
+  },
+  {
+    value: 'away',
+    label: 'เยือน — ขาวครีม (Away)',
+    prompt: 'the 2025-26 Liverpool away kit: off-white shirt with black and red detailing, off-white shorts and socks',
+  },
+  {
+    value: 'third',
+    label: 'ชุดที่ 3 — เขียวทะเล (Third)',
+    prompt: 'the 2025-26 Liverpool third kit: sea-green shirt with black striped trim on the collar and sleeves, sea-green shorts and socks',
+  },
+  {
+    value: 'goalkeeper',
+    label: 'ผู้รักษาประตู — เขียว (Goalkeeper)',
+    prompt: 'the 2025-26 Liverpool goalkeeper kit: light-green shirt with black detailing, black shorts and socks',
+  },
+]
+
+export const PLAYER_CELEBRATIONS = [
+  { value: 'knee-slide', label: 'สไลด์เข่า (Knee Slide)', prompt: 'joyful knee-slide celebration with arms outstretched' },
+  { value: 'arms-wide', label: 'กางแขนคำราม (Arms Wide)', prompt: 'arms wide open celebration, roaring to the crowd' },
+  { value: 'fist-pump', label: 'กำหมัด (Fist Pump)', prompt: 'powerful fist pump celebration' },
+  { value: 'shirt-point', label: 'ชี้ตราหน้าอก (Badge Point)', prompt: 'pointing to the chest badge gesture' },
+  { value: 'camera-kiss', label: 'จูบส่งกล้อง (Camera Kiss)', prompt: 'blowing a kiss to the camera celebration' },
+  { value: 'backflip', label: 'ตีลังกากลับหลัง (Backflip)', prompt: 'acrobatic backflip celebration' },
+  { value: 'somersault', label: 'ตีลังกาหน้า (Somersault)', prompt: 'forward somersault celebration' },
+  { value: 'spin-jump', label: 'กระโดดหมุนตัว (Spin Jump)', prompt: 'jumping spinning celebration landing with arms spread wide' },
+  { value: 'shush', label: 'เอานิ้วจุ๊ปาก (Shush)', prompt: 'finger-to-lips shush celebration' },
+  { value: 'hand-to-ear', label: 'เอามือทัดหู (Hand to Ear)', prompt: 'hand cupped to ear, listening to the crowd celebration' },
+  { value: 'point-to-sky', label: 'ชี้ขึ้นฟ้า (Point to Sky)', prompt: 'pointing both fingers to the sky celebration' },
+  { value: 'cradle-rock', label: 'อุ้มเด็กโยก (Cradle Rock)', prompt: 'cradling and rocking a baby celebration' },
+  { value: 'flex', label: 'เบ่งกล้าม (Flex)', prompt: 'flexing biceps muscles celebration' },
+  { value: 'heart-hands', label: 'มือรูปหัวใจ (Heart Hands)', prompt: 'making a heart shape with both hands celebration' },
+  { value: 'group-hug', label: 'วิ่งกอดเพื่อน (Group Hug)', prompt: 'running to embrace celebrating teammates in a group hug' },
+  { value: 'knee-slide-point', label: 'สไลด์เข่าชี้กล้อง (Slide + Point)', prompt: 'knee-slide then pointing directly at the camera' },
+  { value: 'dance', label: 'เต้นฉลอง (Dance)', prompt: 'joyful dance celebration with rhythm and energy' },
+  { value: 'kick-flag', label: 'เตะธงมุม (Kick Corner Flag)', prompt: 'kicking the corner flag in celebration' },
+  { value: 'cross-arm', label: 'กอดอกเท่ (Cross Arms)', prompt: 'standing tall with arms crossed, confident pose' },
+  { value: 'crowd-run', label: 'วิ่งหาแฟนบอล (Run to Fans)', prompt: 'running toward the stands to celebrate with the fans' },
+]
+
+// Display name is for the UI only. The generated prompt uses the anonymized
+// profile (role/traits/personality/look) so Gemini is not fed a real public
+// figure name by default. Personality drives a distinctive cartoon persona.
+export const LIVERPOOL_PLAYERS = [
+  {
+    value: 'salah',
+    name: 'Mohamed Salah',
+    role: 'right winger',
+    traits: 'explosive pace, close ball control, curling left-foot finish',
+    personality: 'humble, hardworking and determined, with an iconic warm big smile',
+    look: 'afro hair, trimmed beard, athletic build',
+  },
+  {
+    value: 'van-dijk',
+    name: 'Virgil van Dijk',
+    role: 'commanding centre-back and captain',
+    traits: 'tall dominant presence, calm composure, powerful aerial ability',
+    personality: 'calm, composed and authoritative leader who reads the game effortlessly',
+    look: 'very tall strong build, short hair, composed expression',
+  },
+  {
+    value: 'alisson',
+    name: 'Alisson Becker',
+    role: 'goalkeeper',
+    traits: 'shot-stopping reflexes, calm distribution, commanding box presence',
+    personality: 'calm and reassuring presence, a leader from the back with clutch reflexes',
+    look: 'short dark hair, full beard, tall athletic build',
+  },
+  {
+    value: 'konate',
+    name: 'Ibrahima Konaté',
+    role: 'centre-back',
+    traits: 'powerful and physically dominant, no-nonsense defending',
+    personality: 'powerful and fearless on the pitch, warm and friendly off it',
+    look: 'tall powerful build, short hair, broad shoulders',
+  },
+  {
+    value: 'kerkez',
+    name: 'Milos Kerkez',
+    role: 'left-back',
+    traits: 'energetic and fearless, relentless runs up and down the flank',
+    personality: 'energetic, fearless and relentless, never stops running',
+    look: 'lean athletic build, short dark hair',
+  },
+  {
+    value: 'robertson',
+    name: 'Andy Robertson',
+    role: 'left-back',
+    traits: 'relentless running, overlapping runs, energetic pressing',
+    personality: 'tireless, passionate and gritty, a fighter who never gives up',
+    look: 'compact build, short dark hair',
+  },
+  {
+    value: 'bradley',
+    name: 'Conor Bradley',
+    role: 'right-back',
+    traits: 'hardworking and determined, disciplined defending, energetic overlaps',
+    personality: 'hardworking, determined and disciplined with Northern Irish grit',
+    look: 'athletic build, short brown hair',
+  },
+  {
+    value: 'frimpong',
+    name: 'Jeremie Frimpong',
+    role: 'right wing-back',
+    traits: 'explosive pace, attacking-minded, attacking overlap runs',
+    personality: 'quick, joyful and attacking-minded with boundless energy',
+    look: 'lean build, short dark hair',
+  },
+  {
+    value: 'gomez',
+    name: 'Joe Gomez',
+    role: 'centre-back / full-back',
+    traits: 'versatile and dependable, calm on the ball, quick recovery',
+    personality: 'versatile, dependable and calm, a quiet leader',
+    look: 'athletic build, short dark hair',
+  },
+  {
+    value: 'gravenberch',
+    name: 'Ryan Gravenberch',
+    role: 'central midfielder',
+    traits: 'elegant and smooth, glides past opponents, cool composure',
+    personality: 'elegant, smooth and composed, glides past opponents with ease',
+    look: 'tall slim build, short hair',
+  },
+  {
+    value: 'szoboszlai',
+    name: 'Dominik Szoboszlai',
+    role: 'box-to-box midfielder',
+    traits: 'box-to-box engine, powerful long-range shooting, high work rate',
+    personality: 'confident, powerful box-to-box engine with a leader\u2019s mentality',
+    look: 'athletic build, short hair, sharp features',
+  },
+  {
+    value: 'mac-allister',
+    name: 'Alexis Mac Allister',
+    role: 'central midfielder',
+    traits: 'intelligent and creative, pinpoint passing, calm under pressure',
+    personality: 'intelligent, creative and calm under pressure',
+    look: 'average build, light ginger hair, neat beard',
+  },
+  {
+    value: 'wirtz',
+    name: 'Florian Wirtz',
+    role: 'attacking midfielder',
+    traits: 'silky playmaker, superb vision, crafty close control',
+    personality: 'silky, crafty playmaker with superb vision',
+    look: 'average build, short dark hair',
+  },
+  {
+    value: 'jones',
+    name: 'Curtis Jones',
+    role: 'central midfielder',
+    traits: 'composed on the ball, clever passing, growing leadership',
+    personality: 'composed, confident local talent with growing leadership',
+    look: 'lean build, short dark hair',
+  },
+  {
+    value: 'endo',
+    name: 'Wataru Endo',
+    role: 'defensive midfielder',
+    traits: 'disciplined and selfless, hardworking anchor, clean tackling',
+    personality: 'disciplined, selfless and hardworking with a team-first mentality',
+    look: 'compact build, short dark hair',
+  },
+  {
+    value: 'gakpo',
+    name: 'Cody Gakpo',
+    role: 'left winger / striker',
+    traits: 'tall and versatile, intelligent movement, clinical finishing',
+    personality: 'tall, intelligent and versatile with clinical composure',
+    look: 'tall build, short dark hair',
+  },
+  {
+    value: 'chiesa',
+    name: 'Federico Chiesa',
+    role: 'winger',
+    traits: 'direct and dynamic, aggressive dribbling, relentless work rate',
+    personality: 'direct, dynamic and relentless with aggressive dribbling',
+    look: 'athletic build, short dark hair, stubble',
+  },
+  {
+    value: 'isak',
+    name: 'Alexander Isak',
+    role: 'striker',
+    traits: 'tall elegant striker, silky footwork, cool finishing',
+    personality: 'tall, elegant and cool with silky footwork',
+    look: 'tall lean build, short dark hair',
+  },
+  {
+    value: 'ekitike',
+    name: 'Hugo Ekitiké',
+    role: 'striker',
+    traits: 'tall French forward, explosive pace, sharp finishing',
+    personality: 'explosive and sharp, a natural goal-scorer',
+    look: 'tall lean build, short dark hair',
+  },
+  {
+    value: 'ngumoha',
+    name: 'Rio Ngumoha',
+    role: 'young winger',
+    traits: 'fearless young winger, tricky dribbling, exciting prospect',
+    personality: 'fearless and exciting young talent with tricky dribbling',
+    look: 'lean build, short dark hair, young',
+  },
+]
+
 export const QUICK_REFINEMENTS = [
   { id: 'tighten', label: 'กระชับขึ้น' },
   { id: 'boost-product', label: 'เน้นสินค้าให้เด่นขึ้น' },
   { id: 'boost-realism', label: 'เพิ่มความสมจริง' },
+  { id: 'anime-ify', label: 'แปลงเป็นอนิเมะ' },
+  { id: 'safe-likeness', label: 'ลบ likeness บุคคลจริง' },
 ]

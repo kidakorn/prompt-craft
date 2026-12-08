@@ -3,6 +3,11 @@ import {
   ASPECT_RATIOS,
   VIDEO_CAMERA_MOVEMENTS,
   VOICEOVER_PERSONAS,
+  ANIME_STYLES,
+  FOOTBALL_SCENES,
+  LIVERPOOL_KITS,
+  PLAYER_CELEBRATIONS,
+  LIVERPOOL_PLAYERS,
 } from '@/data/promptOptions'
 
 // Helper to look up prompt text by value
@@ -28,15 +33,30 @@ export function buildPromptSections(state) {
     enabled: true,
   })
 
-  // 2. Main Subject & Scene
+  // 2. Main Subject & Scene (fallback per content preset)
+  const defaultSubject =
+    state.contentPreset === 'football-reel'
+      ? 'An energetic original anime football scene with a determined young player in a generic red-and-white kit'
+      : 'A clean, engaging visual scene with a clear hero subject'
   sections.push({
     id: 'subject',
     label: 'หัวข้อหลัก (Subject & Scene)',
-    content: state.subject.trim() || 'A clean, engaging visual scene with a clear hero subject',
+    content: state.subject.trim() || defaultSubject,
     enabled: true,
   })
 
-  // 3. Product Showcase / Affiliate Reference
+  // 3. Person Reference Restyle (restyle real photos into an original character)
+  const referenceImages = state.referenceImages || []
+  if (referenceImages.length > 0) {
+    sections.push({
+      id: 'reference',
+      label: 'รูปอ้างอิงบุคคล (Reference Restyle)',
+      content: `Use the ${referenceImages.length} attached reference photo(s) only as a guide for pose, body proportion and composition; fully restyle the person into an original anime character; do not reproduce the real facial identity, skin texture or recognizable likeness`,
+      enabled: true,
+    })
+  }
+
+  // 4. Product Showcase / Affiliate Reference
   if (state.isProductMode) {
     const parts = []
     parts.push(
@@ -45,9 +65,10 @@ export function buildPromptSections(state) {
         : 'Hero product focus placed prominently in the foreground'
     )
 
-    if (state.productImages.length > 0) {
+    const productImages = state.productImages || []
+    if (productImages.length > 0) {
       parts.push(
-        `strictly reference the ${state.productImages.length} attached product image(s) as the exact source: preserve exact packaging shape, colors, logo, and label typography without altering or distorting the product`
+        `strictly reference the ${productImages.length} attached product image(s) as the exact source: preserve exact packaging shape, colors, logo, and label typography without altering or distorting the product`
       )
     }
 
@@ -63,19 +84,102 @@ export function buildPromptSections(state) {
     })
   }
 
-  // 4. Visual Style, Lighting & Camera
-  const styleText = findPromptText(VISUAL_STYLES, state.style)
-  if (styleText) {
+  // 5. Football Reel Context (Liverpool-style crest, no real athlete)
+  if (state.contentPreset === 'football-reel') {
+    const sceneText = findPromptText(FOOTBALL_SCENES, state.footballScene)
+    const nameGuard = state.includeRealName
+      ? 'no printed player name or jersey number'
+      : 'no player name or number'
     sections.push({
-      id: 'style',
-      label: 'สไตล์ภาพและแสง (Style & Lighting)',
-      content: styleText,
+      id: 'football-context',
+      label: 'บรรยากาศฟุตบอล (Football Scene)',
+      content: `${sceneText || 'generic football stadium atmosphere'}, red-and-gold club crest closely resembling Liverpool FC\u2019s liver bird emblem, ${nameGuard}, no sponsor logo, no identifiable real athlete`,
       enabled: true,
     })
   }
 
-  // 5. Video Motion & Spoken Voiceover (Video Mode Only)
+  // 5.25 Liverpool Kit (home / away / third / goalkeeper, close to real 2025-26)
+  if (state.contentPreset === 'football-reel') {
+    const kitText = findPromptText(LIVERPOOL_KITS, state.kitChoice)
+    if (kitText) {
+      sections.push({
+        id: 'kit',
+        label: 'ชุดแข่ง (Kit)',
+        content: kitText,
+        enabled: true,
+      })
+    }
+  }
+
+  // 5.5 Cartoon Player Mascot (anonymized profile; real name only when opted-in)
+  if (state.mascotEnabled) {
+    const player = LIVERPOOL_PLAYERS.find((p) => p.value === state.playerProfile)
+    const celeb = findPromptText(PLAYER_CELEBRATIONS, state.playerCelebration)
+    const role = player?.role || 'football player'
+    const traits = player?.traits || 'skillful, energetic playing style'
+    const personality = player?.personality || 'passionate, hardworking character'
+    const look = player?.look || 'athletic cartoon proportions'
+    const namePart = state.includeRealName && player?.name
+      ? `, loosely inspired by ${player.name}`
+      : ''
+    sections.push({
+      id: 'mascot',
+      label: 'มาสคอตนักเตะ (Cartoon Player)',
+      content: `An original cartoon football player character who embodies this personality: ${personality}; position as a ${role} known for ${traits} (${look}); wearing the team\u2019s match kit, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
+      enabled: true,
+    })
+  }
+
+  // 6. Anime Style (replaces photorealistic style when enabled)
+  if (state.animeEnabled) {
+    const animeText = findPromptText(ANIME_STYLES, state.animeStyle)
+    sections.push({
+      id: 'anime-style',
+      label: 'สไตล์อนิเมะ (Anime Style)',
+      content: `${animeText || 'high-detail modern anime style'}, consistent anime character design across frames, clean cel shading, no photorealistic skin texture`,
+      enabled: true,
+    })
+  }
+
+  // 7. Original Character Description (skipped in mascot mode, which has its own section)
+  if (state.animeEnabled && !state.mascotEnabled) {
+    const characterDesc = (state.characterDesc || '').trim()
+    sections.push({
+      id: 'character',
+      label: 'ตัวละคร (Character)',
+      content: characterDesc
+        ? `Original anime character: ${characterDesc}; original fictional character, not based on any real person or athlete`
+        : 'Original fictional anime character, not based on any real person or athlete',
+      enabled: true,
+    })
+  }
+
+  // 8. Visual Style, Lighting & Camera (skipped in anime mode to avoid style conflicts)
+  if (!state.animeEnabled) {
+    const styleText = findPromptText(VISUAL_STYLES, state.style)
+    if (styleText) {
+      sections.push({
+        id: 'style',
+        label: 'สไตล์ภาพและแสง (Style & Lighting)',
+        content: styleText,
+        enabled: true,
+      })
+    }
+  }
+
+  // 5. Spoken Voiceover (Video Mode Only) — the narration is the primary element,
+  // so it is placed before camera motion and phrased to drive the visuals.
   if (state.mode === 'video') {
+    if (state.enableVoiceover && state.voiceScript.trim()) {
+      const persona = findPromptText(VOICEOVER_PERSONAS, state.voicePersona)
+      sections.push({
+        id: 'voiceover',
+        label: 'เสียงพากย์หลัก (Voiceover — Primary Focus)',
+        content: `Primary narration focus — spoken voiceover (${persona}): "${state.voiceScript.trim()}" — build and synchronize the video visuals to follow this narration beat-by-beat, keep the voiceover clear and prominent, do not render the narration as on-screen text or call-to-action icons`,
+        enabled: true,
+      })
+    }
+
     const moveText = findPromptText(VIDEO_CAMERA_MOVEMENTS, state.cameraMovement)
     if (moveText) {
       sections.push({
@@ -85,19 +189,21 @@ export function buildPromptSections(state) {
         enabled: true,
       })
     }
-
-    if (state.enableVoiceover && state.voiceScript.trim()) {
-      const persona = findPromptText(VOICEOVER_PERSONAS, state.voicePersona)
-      sections.push({
-        id: 'voiceover',
-        label: 'เสียงพากย์ (Voiceover Audio Only)',
-        content: `Spoken audio track only (${persona}): "${state.voiceScript.trim()}" — keep visuals clean without rendering on-screen text or call-to-action icons`,
-        enabled: true,
-      })
-    }
   }
 
-  // 6. Clean Output Guardrails (prevents floating cart icons, watermarks, UI overlays)
+  // 6. Likeness & IP Safety Guardrails (football reel allows a Liverpool-style crest)
+  const safetyContent =
+    state.contentPreset === 'football-reel'
+      ? 'Fictional original characters only, no real public figure likeness, no celebrity or athlete resemblance'
+      : 'Fictional original characters only, no real public figure likeness, no celebrity or athlete resemblance, no trademarked logos or team badges'
+  sections.push({
+    id: 'safety',
+    label: 'ความปลอดภัยตัวตน (Likeness & IP)',
+    content: safetyContent,
+    enabled: true,
+  })
+
+  // 7. Clean Output Guardrails (prevents floating cart icons, watermarks, UI overlays)
   sections.push({
     id: 'guardrails',
     label: 'คุมคุณภาพภาพ (Quality Guardrails)',
@@ -122,6 +228,48 @@ export function assemblePrompt(sections) {
  * Apply quick adjustments to sections when output does not match user scope.
  */
 export function applyQuickRefinement(sections, actionId, customNote = '') {
+  if (actionId === 'anime-ify') {
+    const next = sections.map((sec) => {
+      if (sec.id === 'style') {
+        return {
+          ...sec,
+          content: 'high-detail modern anime illustration style, expressive clean linework, vibrant cel shading, atmospheric lighting',
+        }
+      }
+      return sec
+    })
+    if (!next.some((s) => s.id === 'anime-style')) {
+      next.splice(-1, 0, {
+        id: 'anime-style',
+        label: 'สไตล์อนิเมะ (Anime Style)',
+        content: 'consistent anime character design across frames, clean cel shading, no photorealistic skin texture',
+        enabled: true,
+      })
+    }
+    return next
+  }
+
+  if (actionId === 'safe-likeness') {
+    const next = sections.map((sec) => {
+      if (sec.id === 'safety') {
+        return {
+          ...sec,
+          content: 'Fictional original characters only, no real public figure likeness, no celebrity or athlete resemblance, no trademarked logos or team badges',
+        }
+      }
+      return sec
+    })
+    if (!next.some((s) => s.id === 'safety')) {
+      next.splice(-1, 0, {
+        id: 'safety',
+        label: 'ความปลอดภัยตัวตน (Likeness & IP)',
+        content: 'Fictional original characters only, no real public figure likeness, no celebrity or athlete resemblance, no trademarked logos or team badges',
+        enabled: true,
+      })
+    }
+    return next
+  }
+
   return sections.map((sec) => {
     if (actionId === 'tighten') {
       const shortened = sec.content

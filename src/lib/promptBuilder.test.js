@@ -8,6 +8,7 @@ import {
 function createSampleState(overrides = {}) {
   return {
     mode: 'video',
+    contentPreset: 'product',
     subject: 'กระดาษทิชชู่ Comfort Soft วางบนโต๊ะไม้',
     style: 'commercial-ugc',
     aspectRatio: '9:16',
@@ -15,6 +16,16 @@ function createSampleState(overrides = {}) {
     productImages: [{ id: '1', name: 'tissue.jpg', url: 'data:image/png;base64,abc' }],
     productName: 'Comfort Soft (21 ห่อ)',
     productHighlights: 'ไร้ฝุ่น ไม่เป็นขุย ความหนา 5 ชั้น',
+    animeEnabled: false,
+    animeStyle: 'anime-cinematic',
+    characterDesc: '',
+    footballScene: 'anfield-night',
+    kitChoice: 'home',
+    referenceImages: [],
+    mascotEnabled: false,
+    playerProfile: 'salah',
+    playerCelebration: 'knee-slide',
+    includeRealName: false,
     cameraMovement: 'slow-push',
     enableVoiceover: true,
     voicePersona: 'male-energetic',
@@ -46,7 +57,7 @@ describe('promptBuilder', () => {
     const sections = buildPromptSections(createSampleState())
     const output = assemblePrompt(sections)
 
-    expect(output).toContain('Spoken audio track only')
+    expect(output).toContain('Primary narration focus')
     expect(output).toContain('no floating shopping cart icons')
     expect(output).toContain('no UI overlays')
   })
@@ -65,5 +76,142 @@ describe('promptBuilder', () => {
     const productSec = boosted.find((s) => s.id === 'product')
 
     expect(productSec.content).toContain('razor-sharp label readability')
+  })
+
+  it('builds a football reel prompt with generic kit and no real-athlete likeness', () => {
+    const state = createSampleState({
+      contentPreset: 'football-reel',
+      subject: '',
+      isProductMode: false,
+      animeEnabled: true,
+    })
+    const sections = buildPromptSections(state)
+    const ids = sections.map((s) => s.id)
+    const output = assemblePrompt(sections)
+
+    expect(ids).not.toContain('product')
+    expect(ids).toContain('football-context')
+    expect(ids).toContain('anime-style')
+    expect(ids).toContain('safety')
+    expect(output).toContain('liver bird emblem')
+    expect(output).toContain('no identifiable real athlete')
+    expect(output).toContain('no real public figure likeness')
+  })
+
+  it('adds character + anime style sections and skips photorealistic style in anime mode', () => {
+    const sections = buildPromptSections(
+      createSampleState({ isProductMode: false, animeEnabled: true, characterDesc: 'ผมแดง ชุดแดงขาว' })
+    )
+    const ids = sections.map((s) => s.id)
+
+    expect(ids).toContain('anime-style')
+    expect(ids).toContain('character')
+    expect(ids).not.toContain('style')
+
+    const character = sections.find((s) => s.id === 'character')
+    expect(character.content).toContain('ผมแดง ชุดแดงขาว')
+    expect(character.content).toContain('not based on any real person')
+  })
+
+  it('restyles attached reference photos and hides the real identity', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        isProductMode: false,
+        animeEnabled: true,
+        referenceImages: [{ id: 'r1', name: 'person.jpg', url: 'data:image/png;base64,xyz' }],
+      })
+    )
+    const reference = sections.find((s) => s.id === 'reference')
+
+    expect(reference).toBeTruthy()
+    expect(reference.content).toContain('1 attached reference photo(s)')
+    expect(reference.content).toContain('do not reproduce the real facial identity')
+  })
+
+  it('always emits a likeness/IP safety guardrail', () => {
+    const sections = buildPromptSections(createSampleState())
+    const safety = sections.find((s) => s.id === 'safety')
+
+    expect(safety).toBeTruthy()
+    expect(safety.content).toContain('no real public figure likeness')
+  })
+
+  it('anime-ify quick refinement injects an anime-style section', () => {
+    const sections = buildPromptSections(createSampleState())
+    const refined = applyQuickRefinement(sections, 'anime-ify')
+
+    expect(refined.some((s) => s.id === 'anime-style')).toBe(true)
+  })
+
+  it('safe-likeness quick refinement ensures a safety section', () => {
+    const sections = buildPromptSections(createSampleState())
+    const refined = applyQuickRefinement(sections, 'safe-likeness')
+
+    expect(refined.some((s) => s.id === 'safety')).toBe(true)
+  })
+
+  it('builds an anonymized cartoon player mascot without a real name by default', () => {
+    const state = createSampleState({
+      contentPreset: 'football-reel',
+      isProductMode: false,
+      mascotEnabled: true,
+      playerProfile: 'salah',
+    })
+    const sections = buildPromptSections(state)
+    const ids = sections.map((s) => s.id)
+    const output = assemblePrompt(sections)
+    const mascot = sections.find((s) => s.id === 'mascot')
+
+    expect(ids).toContain('mascot')
+    expect(mascot.content).toContain('right winger')
+    expect(mascot.content).toContain('match kit')
+    expect(mascot.content).toContain('humble, hardworking and determined')
+    expect(mascot.content).toContain('fictional original character, not a real person')
+    expect(output).not.toContain('Mohamed Salah')
+  })
+
+  it('includes the real player name only when opted in', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        mascotEnabled: true,
+        playerProfile: 'salah',
+        includeRealName: true,
+      })
+    )
+    const mascot = sections.find((s) => s.id === 'mascot')
+
+    expect(mascot.content).toContain('loosely inspired by Mohamed Salah')
+  })
+
+  it('omits the generic character section in mascot mode', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        mascotEnabled: true,
+        animeEnabled: true,
+      })
+    )
+    const ids = sections.map((s) => s.id)
+
+    expect(ids).toContain('mascot')
+    expect(ids).not.toContain('character')
+  })
+
+  it('adds a Liverpool kit section for the football reel', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        kitChoice: 'home',
+      })
+    )
+    const kit = sections.find((s) => s.id === 'kit')
+
+    expect(kit).toBeTruthy()
+    expect(kit.content).toContain('2025-26 Liverpool home kit')
+    expect(kit.content).toContain('strawberry-red')
   })
 })
