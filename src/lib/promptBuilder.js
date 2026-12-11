@@ -87,9 +87,7 @@ export function buildPromptSections(state) {
   // 5. Football Reel Context (Liverpool-style crest, no real athlete)
   if (state.contentPreset === 'football-reel') {
     const sceneText = findPromptText(FOOTBALL_SCENES, state.footballScene)
-    const nameGuard = state.includeRealName
-      ? 'no printed player name or jersey number'
-      : 'no player name or number'
+    const nameGuard = 'no printed player name'
     sections.push({
       id: 'football-context',
       label: 'บรรยากาศฟุตบอล (Football Scene)',
@@ -98,7 +96,7 @@ export function buildPromptSections(state) {
     })
   }
 
-  // 5.25 Liverpool Kit (home / away / third / goalkeeper, close to real 2025-26)
+  // 5.25 Liverpool Kit (home / away / third / goalkeeper, close to real 2026-27)
   if (state.contentPreset === 'football-reel') {
     const kitText = findPromptText(LIVERPOOL_KITS, state.kitChoice)
     if (kitText) {
@@ -119,13 +117,16 @@ export function buildPromptSections(state) {
     const traits = player?.traits || 'skillful, energetic playing style'
     const personality = player?.personality || 'passionate, hardworking character'
     const look = player?.look || 'athletic cartoon proportions'
+    const kitWear = player?.number
+      ? `wearing the team\u2019s number ${player.number} match kit`
+      : `dressed in the club\u2019s tracksuit as the team\u2019s manager`
     const namePart = state.includeRealName && player?.name
       ? `, loosely inspired by ${player.name}`
       : ''
     sections.push({
       id: 'mascot',
       label: 'มาสคอตนักเตะ (Cartoon Player)',
-      content: `An original cartoon football player character who embodies this personality: ${personality}; position as a ${role} known for ${traits} (${look}); wearing the team\u2019s match kit, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
+      content: `An original cartoon football character who embodies this personality: ${personality}; role as a ${role} known for ${traits}; appearance: ${look}; ${kitWear}, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
       enabled: true,
     })
   }

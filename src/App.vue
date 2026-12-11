@@ -40,7 +40,7 @@ function createDefaultForm() {
     kitChoice: 'home',
     referenceImages: [],
     mascotEnabled: false,
-    playerProfile: 'salah',
+    playerProfile: 'szoboszlai',
     playerCelebration: 'knee-slide',
     includeRealName: false,
     cameraMovement: 'slow-push',

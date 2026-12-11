@@ -31,3 +31,10 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Local OpenCode config (may contain secrets)
+opencode.json
+.opencode/
+
+.vercel
+.env*

@@ -23,7 +23,7 @@ function createSampleState(overrides = {}) {
     kitChoice: 'home',
     referenceImages: [],
     mascotEnabled: false,
-    playerProfile: 'salah',
+    playerProfile: 'szoboszlai',
     playerCelebration: 'knee-slide',
     includeRealName: false,
     cameraMovement: 'slow-push',
@@ -150,12 +150,12 @@ describe('promptBuilder', () => {
     expect(refined.some((s) => s.id === 'safety')).toBe(true)
   })
 
-  it('builds an anonymized cartoon player mascot without a real name by default', () => {
+  it('builds an anonymized cartoon player mascot with shirt number but no real name by default', () => {
     const state = createSampleState({
       contentPreset: 'football-reel',
       isProductMode: false,
       mascotEnabled: true,
-      playerProfile: 'salah',
+      playerProfile: 'szoboszlai',
     })
     const sections = buildPromptSections(state)
     const ids = sections.map((s) => s.id)
@@ -163,11 +163,11 @@ describe('promptBuilder', () => {
     const mascot = sections.find((s) => s.id === 'mascot')
 
     expect(ids).toContain('mascot')
-    expect(mascot.content).toContain('right winger')
-    expect(mascot.content).toContain('match kit')
-    expect(mascot.content).toContain('humble, hardworking and determined')
+    expect(mascot.content).toContain('box-to-box midfielder')
+    expect(mascot.content).toContain('number 8 match kit')
+    expect(mascot.content).toContain('confident, powerful box-to-box engine')
     expect(mascot.content).toContain('fictional original character, not a real person')
-    expect(output).not.toContain('Mohamed Salah')
+    expect(output).not.toContain('Dominik Szoboszlai')
   })
 
   it('includes the real player name only when opted in', () => {
@@ -176,13 +176,29 @@ describe('promptBuilder', () => {
         contentPreset: 'football-reel',
         isProductMode: false,
         mascotEnabled: true,
-        playerProfile: 'salah',
+        playerProfile: 'szoboszlai',
         includeRealName: true,
       })
     )
     const mascot = sections.find((s) => s.id === 'mascot')
 
-    expect(mascot.content).toContain('loosely inspired by Mohamed Salah')
+    expect(mascot.content).toContain('loosely inspired by Dominik Szoboszlai')
+  })
+
+  it('describes the head coach with club tracksuit and no shirt number', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        mascotEnabled: true,
+        playerProfile: 'iraola',
+      })
+    )
+    const mascot = sections.find((s) => s.id === 'mascot')
+
+    expect(mascot.content).toContain('head coach')
+    expect(mascot.content).toContain('tracksuit as the team')
+    expect(mascot.content).not.toContain('number')
   })
 
   it('omits the generic character section in mascot mode', () => {
@@ -211,7 +227,7 @@ describe('promptBuilder', () => {
     const kit = sections.find((s) => s.id === 'kit')
 
     expect(kit).toBeTruthy()
-    expect(kit.content).toContain('2025-26 Liverpool home kit')
-    expect(kit.content).toContain('strawberry-red')
+    expect(kit.content).toContain('2026-27 Liverpool home kit')
+    expect(kit.content).toContain('maroon-red')
   })
 })

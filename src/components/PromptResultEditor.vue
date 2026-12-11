@@ -8,6 +8,7 @@ import {
   Layers,
   Pencil,
   Send,
+  Clapperboard,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -83,6 +84,20 @@ function submitCustomFix() {
   emit('quick-refine', 'custom', customFixNote.value)
   customFixNote.value = ''
 }
+
+function sendToGemini() {
+  const text = finalPrompt.value.trim()
+  if (!text) {
+    toast.error('ยังไม่มีข้อความสำหรับส่งไป Gemini')
+    return
+  }
+  // Copy first so the prompt can be pasted even if Gemini does not
+  // prefill it from the (unofficial) deep link.
+  navigator.clipboard?.writeText(text)
+  const url = `https://gemini.google.com/app?prompt_text=${encodeURIComponent(text)}`
+  window.open(url, '_blank', 'noopener,noreferrer')
+  toast.success('คัดลอก Prompt แล้วเปิด Gemini — หากไม่ขึ้นอัตโนมัติให้กดวาง (Ctrl+V)')
+}
 </script>
 
 <template>
@@ -143,11 +158,23 @@ function submitCustomFix() {
             }"
           />
 
-          <Button type="button" size="lg" class="w-full gap-2" @click="copyPrompt">
-            <Check v-if="copied" class="size-4" />
-            <Copy v-else class="size-4" />
-            {{ copied ? 'คัดลอกเรียบร้อยแล้ว' : 'คัดลอก Prompt ไปใช้งาน' }}
-          </Button>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button type="button" size="lg" class="w-full gap-2" @click="copyPrompt">
+              <Check v-if="copied" class="size-4" />
+              <Copy v-else class="size-4" />
+              {{ copied ? 'คัดลอกเรียบร้อยแล้ว' : 'คัดลอก Prompt ไปใช้งาน' }}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              variant="secondary"
+              class="w-full gap-2"
+              @click="sendToGemini"
+            >
+              <Clapperboard class="size-4" />
+              ส่งไป Gemini สร้างวิดีโอ
+            </Button>
+          </div>
         </div>
 
         <Separator />
