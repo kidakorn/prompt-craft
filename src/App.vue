@@ -8,10 +8,13 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import PromptScopeForm from '@/components/PromptScopeForm.vue'
 import PromptResultEditor from '@/components/PromptResultEditor.vue'
+import StoryResultEditor from '@/components/StoryResultEditor.vue'
 import {
   buildPromptSections,
   assemblePrompt,
   applyQuickRefinement,
+  buildStoryPrompts,
+  assembleStoryPrompts,
 } from '@/lib/promptBuilder'
 import {
   fetchPrompts,
@@ -21,6 +24,10 @@ import {
 
 const HISTORY_KEY = 'promptcraft_history_v1'
 const THEME_KEY = 'promptcraft_theme_v1'
+
+function createEmptyEpisodes(count) {
+  return Array.from({ length: count }, () => ({ scene: '', narration: '' }))
+}
 
 function createDefaultForm() {
   return {
@@ -47,15 +54,22 @@ function createDefaultForm() {
     enableVoiceover: true,
     voicePersona: 'female-friendly',
     voiceScript: '',
+    storyGenre: 'liverpool',
+    storyPremise: '',
+    storyCharacter: '',
+    storyEpisodeCount: 3,
+    storyEpisodes: createEmptyEpisodes(3),
   }
 }
 
 const form = reactive(createDefaultForm())
 const isDark = ref(initTheme())
 const sections = ref([])
+const storyPrompts = ref([])
 const rawPrompt = ref('')
 const isRawMode = ref(false)
 const hasGenerated = ref(false)
+const hasGeneratedStory = ref(false)
 const history = ref(loadLocalHistory())
 const isDbConnected = ref(false)
 
@@ -67,6 +81,16 @@ watch(assembledPrompt, (val) => {
     rawPrompt.value = val
   }
 })
+
+// Resize the episode list when the episode count changes
+watch(
+  () => form.storyEpisodeCount,
+  (count) => {
+    const current = form.storyEpisodes || []
+    const next = Array.from({ length: count }, (_, i) => current[i] || { scene: '', narration: '' })
+    form.storyEpisodes.splice(0, form.storyEpisodes.length, ...next)
+  }
+)
 
 onMounted(async () => {
   await syncFromDatabase()
@@ -110,14 +134,17 @@ async function syncFromDatabase() {
   }
 }
 
-async function saveHistory(promptText) {
+async function saveHistory(promptText, { mode, subject } = {}) {
   if (!promptText.trim()) return
+
+  const effectiveMode = mode || form.mode
+  const effectiveSubject = subject !== undefined ? subject : form.subject
 
   if (isDbConnected.value) {
     try {
       const saved = await createPromptRecord({
-        mode: form.mode,
-        subject: form.subject,
+        mode: effectiveMode,
+        subject: effectiveSubject,
         style: form.style,
         aspectRatio: form.aspectRatio,
         isProductMode: form.isProductMode,
@@ -146,7 +173,7 @@ async function saveHistory(promptText) {
   // Fallback to localStorage when API / Neon DB is not active
   const entry = {
     id: Date.now(),
-    mode: form.mode,
+    mode: effectiveMode,
     preset: form.contentPreset,
     ratio: form.aspectRatio,
     text: promptText,
@@ -209,10 +236,24 @@ function handlePresetChange(preset) {
   if (preset === 'football-reel') {
     form.isProductMode = false
     form.mode = 'video' // reels are always video, so the Voiceover card stays visible
+  } else if (preset === 'story') {
+    form.isProductMode = false
+    form.mode = 'video' // story clips are always video
+    form.aspectRatio = '9:16' // story clips are always vertical for stitching
   }
 }
 
 async function generatePrompt() {
+  if (form.contentPreset === 'story') {
+    storyPrompts.value = buildStoryPrompts(form)
+    hasGeneratedStory.value = true
+    hasGenerated.value = false
+    const combined = assembleStoryPrompts(storyPrompts.value)
+    await saveHistory(combined, { mode: 'story', subject: form.storyPremise })
+    toast.success('สร้าง Prompt เนื้อเรื่องเรียบร้อยแล้ว')
+    return
+  }
+
   sections.value = buildPromptSections(form)
   isRawMode.value = false
   rawPrompt.value = assemblePrompt(sections.value)
@@ -242,9 +283,11 @@ function handleQuickRefine(actionId, customNote = '') {
 function resetAll() {
   Object.assign(form, createDefaultForm())
   sections.value = []
+  storyPrompts.value = []
   rawPrompt.value = ''
   isRawMode.value = false
   hasGenerated.value = false
+  hasGeneratedStory.value = false
   toast.info('รีเซ็ตข้อมูลทั้งหมดแล้ว')
 }
 </script>
@@ -263,7 +306,7 @@ function resetAll() {
           <div>
             <h1 class="text-sm sm:text-base font-bold leading-none">PromptCraft Studio</h1>
             <p class="text-[11px] text-muted-foreground hidden sm:block">
-              สินค้าปักตะกร้า • Liverpool Reel • โหมดอนิเมะ
+              สินค้าปักตะกร้า • Liverpool Reel • Story Mode • โหมดอนิเมะ
             </p>
           </div>
         </div>
@@ -294,7 +337,14 @@ function resetAll() {
         </div>
 
         <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+          <StoryResultEditor
+            v-if="form.contentPreset === 'story'"
+            :episodes="storyPrompts"
+            :has-generated="hasGeneratedStory"
+            @regenerate="generatePrompt"
+          />
           <PromptResultEditor
+            v-else
             :sections="sections"
             :assembled-prompt="assembledPrompt"
             :raw-prompt="rawPrompt"
@@ -335,6 +385,7 @@ function resetAll() {
                   <div class="flex items-center gap-1.5">
                     <Badge variant="secondary" class="text-[10px] uppercase">{{ item.mode }}</Badge>
                     <Badge v-if="item.preset === 'football-reel'" variant="default" class="text-[10px]">Liverpool</Badge>
+                    <Badge v-if="item.mode === 'story' || item.preset === 'story'" variant="default" class="text-[10px]">Story</Badge>
                     <Badge v-if="item.ratio" variant="outline" class="text-[10px]">{{ item.ratio }}</Badge>
                     <span class="text-[10px] text-muted-foreground ml-auto">{{ item.createdAt }}</span>
                   </div>

@@ -3,7 +3,39 @@ import {
   buildPromptSections,
   assemblePrompt,
   applyQuickRefinement,
+  buildStoryPrompts,
+  assembleStoryPrompts,
+  splitStorySegments,
 } from './promptBuilder'
+
+function createStoryState(overrides = {}) {
+  return {
+    contentPreset: 'story',
+    mode: 'video',
+    storyGenre: 'liverpool',
+    style: 'cinematic',
+    animeEnabled: false,
+    animeStyle: 'anime-cinematic',
+    voicePersona: 'female-friendly',
+    storyPremise: 'she opens an ancient book.\n\nmagic light bursts out.\n\nshe steps into a new world.',
+    storyCharacter: 'a silver-haired girl in a blue school uniform',
+    storyEpisodeCount: 3,
+    storyEpisodes: [
+      { narration: 'It all began with one book.' },
+      { narration: 'The light grew brighter.' },
+      { narration: 'And a new world opened up.' },
+    ],
+    footballScene: 'anfield-night',
+    kitChoice: 'home',
+    playerProfile: 'szoboszlai',
+    playerCelebration: 'knee-slide',
+    includeRealName: false,
+    productName: '',
+    productHighlights: '',
+    productImages: [],
+    ...overrides,
+  }
+}
 
 function createSampleState(overrides = {}) {
   return {
@@ -229,5 +261,147 @@ describe('promptBuilder', () => {
     expect(kit).toBeTruthy()
     expect(kit.content).toContain('2026-27 Liverpool home kit')
     expect(kit.content).toContain('maroon-red')
+  })
+})
+
+describe('storyBuilder', () => {
+  it('builds one prompt per episode and enforces vertical 9:16', () => {
+    const episodes = buildStoryPrompts(createStoryState())
+
+    expect(episodes).toHaveLength(3)
+    episodes.forEach((ep, idx) => {
+      expect(ep.number).toBe(idx + 1)
+      expect(ep.prompt).toContain('vertical 9:16 portrait orientation')
+      expect(ep.prompt).toContain(`Episode ${idx + 1} of 3`)
+    })
+  })
+
+  it('establishes the character in episode 1 and carries continuity afterward', () => {
+    const episodes = buildStoryPrompts(createStoryState())
+
+    expect(episodes[0].prompt).toContain('establish the main character and setting clearly')
+    expect(episodes[1].prompt).toContain('maintain the exact same character design')
+    expect(episodes[2].prompt).toContain('as the previous episode')
+  })
+
+  it('includes the episode scene, shared character and persona narration', () => {
+    const episodes = buildStoryPrompts(createStoryState())
+
+    expect(episodes[1].prompt).toContain('magic light bursts out')
+    expect(episodes[1].prompt).toContain('silver-haired girl in a blue school uniform')
+    expect(episodes[1].prompt).toContain('The light grew brighter.')
+    expect(episodes[1].prompt).toContain('friendly, upbeat young Thai female voiceover')
+  })
+
+  it('uses anime style across every episode when anime mode is enabled', () => {
+    const episodes = buildStoryPrompts(
+      createStoryState({ animeEnabled: true, animeStyle: 'anime-shonen' })
+    )
+
+    episodes.forEach((ep) => {
+      expect(ep.prompt).toContain('bold clean linework')
+      expect(ep.prompt).toContain('consistent character design across every episode')
+    })
+  })
+
+  it('omits the voiceover section when a narration is empty', () => {
+    const episodes = buildStoryPrompts(
+      createStoryState({
+        storyEpisodes: [
+          { narration: '' },
+          { narration: 'continuing.' },
+          { narration: 'the end.' },
+        ],
+      })
+    )
+
+    expect(episodes[0].prompt).not.toContain('spoken voiceover')
+    expect(episodes[1].prompt).toContain('spoken voiceover')
+  })
+
+  it('joins all episodes into one copy-ready block with separators', () => {
+    const episodes = buildStoryPrompts(createStoryState())
+    const combined = assembleStoryPrompts(episodes)
+
+    expect(combined).toContain('--- EPISODE 1 ---')
+    expect(combined).toContain('--- EPISODE 3 ---')
+    expect(combined).toContain(episodes[0].prompt)
+  })
+
+  it('adds football context and kit for the liverpool story genre', () => {
+    const episodes = buildStoryPrompts(createStoryState())
+
+    episodes.forEach((ep) => {
+      expect(ep.prompt).toContain('liver bird emblem')
+      expect(ep.prompt).toContain('no identifiable real athlete')
+      expect(ep.prompt).toContain('2026-27 Liverpool home kit')
+      expect(ep.prompt).not.toContain('Hero product focus')
+    })
+  })
+
+  it('builds an anonymized cartoon player as the main character for liverpool story', () => {
+    const episodes = buildStoryPrompts(
+      createStoryState({ playerProfile: 'szoboszlai', playerCelebration: 'knee-slide' })
+    )
+
+    episodes.forEach((ep) => {
+      expect(ep.prompt).toContain('box-to-box midfielder')
+      expect(ep.prompt).toContain('number 8 match kit')
+      expect(ep.prompt).not.toContain('Dominik Szoboszlai')
+    })
+  })
+
+  it('includes the real player name in liverpool story only when opted in', () => {
+    const episodes = buildStoryPrompts(
+      createStoryState({ playerProfile: 'szoboszlai', includeRealName: true })
+    )
+
+    expect(episodes[0].prompt).toContain('loosely inspired by Dominik Szoboszlai')
+  })
+
+  it('adds product reference and skips football context for the product story genre', () => {
+    const episodes = buildStoryPrompts(
+      createStoryState({
+        storyGenre: 'product',
+        productName: 'เซรั่มวิตามินซี',
+        productHighlights: 'ขวดสีส้มใส',
+        productImages: [{ id: 'p1', name: 'serum.jpg', url: 'data:image/png;base64,abc' }],
+      })
+    )
+
+    episodes.forEach((ep) => {
+      expect(ep.prompt).toContain('Hero product focus: "เซรั่มวิตามินซี"')
+      expect(ep.prompt).toContain('1 attached product image(s)')
+      expect(ep.prompt).not.toContain('liver bird emblem')
+    })
+  })
+
+  it('maps the synopsis scene from the derived segment, not a per-episode field', () => {
+    const episodes = buildStoryPrompts(createStoryState())
+
+    expect(episodes[0].prompt).toContain('she opens an ancient book.')
+    expect(episodes[1].prompt).toContain('magic light bursts out.')
+    expect(episodes[2].prompt).toContain('she steps into a new world.')
+  })
+})
+
+describe('splitStorySegments', () => {
+  it('maps one blank-line paragraph to one episode', () => {
+    const segments = splitStorySegments('one.\n\ntwo.\n\nthree.', 3)
+
+    expect(segments).toEqual(['one.', 'two.', 'three.'])
+  })
+
+  it('reuses the last paragraph when there are fewer paragraphs than episodes', () => {
+    const segments = splitStorySegments('one.\n\ntwo.', 4)
+
+    expect(segments).toEqual(['one.', 'two.', 'two.', 'two.'])
+  })
+
+  it('falls back to generic beats for an empty synopsis', () => {
+    const segments = splitStorySegments('', 3)
+
+    expect(segments[0]).toContain('a key story beat for episode 1')
+    expect(segments).toHaveLength(3)
   })
 })

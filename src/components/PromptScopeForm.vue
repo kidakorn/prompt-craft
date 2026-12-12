@@ -12,6 +12,8 @@ import {
   Sparkles,
   Trophy,
   UserRound,
+  BookOpen,
+  Layers,
 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -43,7 +45,10 @@ import {
   LIVERPOOL_KITS,
   PLAYER_CELEBRATIONS,
   LIVERPOOL_PLAYERS,
+  STORY_EPISODE_COUNTS,
+  STORY_GENRES,
 } from '@/data/promptOptions'
+import { splitStorySegments } from '@/lib/promptBuilder'
 
 const props = defineProps({
   form: {
@@ -63,6 +68,11 @@ const subjectPlaceholder = computed(() =>
   props.form.contentPreset === 'football-reel'
     ? 'เช่น นักเตะอนิเมะผมแดงฉลองประตูใต้แสงไฟสนามกลางคืน ฝูงชนโบกผ้าพันคอแดงขาว...'
     : 'เช่น หญิงสาวชาวไทยถือขวดเซรั่ม ยิ้มสดใส บนโต๊ะเครื่องแป้งมินิมอล แสงเช้าธรรมชาติ...'
+)
+
+// Pre-split the synopsis so each episode card can preview its derived scene
+const storySegments = computed(() =>
+  splitStorySegments(props.form.storyPremise, props.form.storyEpisodeCount)
 )
 
 // Handle image files for a target array (product or reference)
@@ -126,21 +136,25 @@ function removeImage(target, id) {
           :model-value="form.contentPreset"
           @update:model-value="(val) => emit('preset-change', val)"
         >
-          <TabsList class="grid w-full grid-cols-2">
-            <TabsTrigger value="product" class="gap-2">
+          <TabsList class="grid w-full grid-cols-3">
+            <TabsTrigger value="product" class="gap-1.5 text-xs">
               <ShoppingBag class="size-4" />
               สินค้าปักตะกร้า
             </TabsTrigger>
-            <TabsTrigger value="football-reel" class="gap-2">
+            <TabsTrigger value="football-reel" class="gap-1.5 text-xs">
               <Trophy class="size-4" />
               Liverpool Reel
+            </TabsTrigger>
+            <TabsTrigger value="story" class="gap-1.5 text-xs">
+              <BookOpen class="size-4" />
+              Story Mode
             </TabsTrigger>
           </TabsList>
         </Tabs>
       </CardContent>
     </Card>
 
-    <Card>
+    <Card v-if="form.contentPreset !== 'story'">
       <CardHeader class="pb-3">
         <CardTitle class="flex items-center gap-2 text-base">
           <Wand2 class="size-4 text-primary" />
@@ -244,7 +258,10 @@ function removeImage(target, id) {
     </Card>
 
     <!-- Anime Mode Card -->
-    <Card :class="form.animeEnabled ? 'border-primary/50' : ''">
+    <Card
+      v-if="form.contentPreset !== 'story'"
+      :class="form.animeEnabled ? 'border-primary/50' : ''"
+    >
       <CardHeader class="py-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -551,7 +568,10 @@ function removeImage(target, id) {
     </Card>
 
     <!-- Video Voiceover Card (Video Mode Only) -->
-    <Card v-if="form.mode === 'video'" :class="form.enableVoiceover ? 'border-primary/50' : ''">
+    <Card
+      v-if="form.mode === 'video' && form.contentPreset !== 'story'"
+      :class="form.enableVoiceover ? 'border-primary/50' : ''"
+    >
       <CardHeader class="py-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -594,6 +614,386 @@ function removeImage(target, id) {
             rows="2"
             placeholder="เช่น ตัวนี้ใช้ดีมาก ผิวใสขึ้นจริง กดตะกร้าด้านล่างได้เลย!"
           />
+        </div>
+      </CardContent>
+    </Card>
+
+    <!-- Story Mode: Genre & Details -->
+    <Card v-if="form.contentPreset === 'story'">
+      <CardHeader class="pb-3">
+        <CardTitle class="flex items-center gap-2 text-base">
+          <BookOpen class="size-4 text-primary" />
+          แนวเรื่อง & รายละเอียด (Genre)
+        </CardTitle>
+        <CardDescription>
+          เลือกแนวเรื่องและรายละเอียดของเรื่อง
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent class="space-y-4">
+        <!-- Story Genre -->
+        <div class="space-y-1.5">
+          <Label>แนวเรื่อง (Genre)</Label>
+          <Select v-model="form.storyGenre">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="g in STORY_GENRES"
+                :key="g.value"
+                :value="g.value"
+              >
+                {{ g.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <!-- Genre-specific details -->
+        <div v-if="form.storyGenre === 'liverpool'" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <Label>ฉากที่ต้องการ</Label>
+              <Select v-model="form.footballScene">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="fs in FOOTBALL_SCENES"
+                    :key="fs.value"
+                    :value="fs.value"
+                  >
+                    {{ fs.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="space-y-1.5">
+              <Label>ชุดแข่ง (Kit)</Label>
+              <Select v-model="form.kitChoice">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="k in LIVERPOOL_KITS"
+                    :key="k.value"
+                    :value="k.value"
+                  >
+                    {{ k.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <Label>นักเตะ (ตัวละครหลัก)</Label>
+              <Select v-model="form.playerProfile">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="p in LIVERPOOL_PLAYERS"
+                    :key="p.value"
+                    :value="p.value"
+                  >
+                    {{ p.name }} — {{ p.role }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="space-y-1.5">
+              <Label>ท่าฉลอง (Celebration)</Label>
+              <Select v-model="form.playerCelebration">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="c in PLAYER_CELEBRATIONS"
+                    :key="c.value"
+                    :value="c.value"
+                  >
+                    {{ c.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 rounded-md border p-2">
+            <div>
+              <Label class="text-xs font-medium">ใส่ชื่อนักเตะจริงใน Prompt</Label>
+              <p class="text-[11px] text-muted-foreground">
+                เสี่ยงโดน Gemini บล็อก (บุคคลสาธารณะ)
+              </p>
+            </div>
+            <Switch v-model="form.includeRealName" />
+          </div>
+
+          <div
+            v-if="form.includeRealName"
+            class="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 text-[11px] text-amber-700 dark:text-amber-300"
+          >
+            เปิดใส่ชื่อจริงอยู่ — Gemini มีโอกาสปฏิเสธสูงมาก แนะนำปิดไว้
+          </div>
+        </div>
+
+        <div v-if="form.storyGenre === 'product'" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <Label for="storyProductName" class="text-xs">ชื่อสินค้า</Label>
+              <Input
+                id="storyProductName"
+                v-model="form.productName"
+                placeholder="เช่น เซรั่มวิตามินซี"
+              />
+            </div>
+            <div class="space-y-1">
+              <Label for="storyProductHighlights" class="text-xs">จุดเด่นที่ต้องการเน้น</Label>
+              <Input
+                id="storyProductHighlights"
+                v-model="form.productHighlights"
+                placeholder="เช่น โลโก้ชัด ขวดสีส้มใส"
+              />
+            </div>
+          </div>
+
+          <!-- Product Image Upload -->
+          <div
+            class="border border-dashed rounded-md p-3 text-center cursor-pointer transition-colors"
+            :class="isDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60'"
+            @click="productFileInputRef?.click()"
+            @dragover.prevent="isDragging = true"
+            @dragleave.prevent="isDragging = false"
+            @drop.prevent="onProductDrop"
+          >
+            <input
+              ref="productFileInputRef"
+              type="file"
+              accept="image/*"
+              multiple
+              class="hidden"
+              @change="onProductFileChange"
+            />
+            <Upload class="size-4 mx-auto mb-1 text-muted-foreground" />
+            <p class="text-xs font-medium">คลิกหรือลากรูปสินค้ามาวางที่นี่</p>
+          </div>
+
+          <div v-if="form.productImages.length > 0" class="grid grid-cols-4 gap-2">
+            <div
+              v-for="img in form.productImages"
+              :key="img.id"
+              class="relative border rounded-md overflow-hidden aspect-square bg-muted"
+            >
+              <img :src="img.url" :alt="img.name" class="w-full h-full object-cover" />
+              <button
+                type="button"
+                class="absolute top-1 right-1 bg-background/80 hover:bg-destructive hover:text-destructive-foreground rounded-full p-0.5"
+                @click="removeImage(form.productImages, img.id)"
+              >
+                <X class="size-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </CardContent>
+    </Card>
+
+    <!-- Story Mode: Story Outline -->
+    <Card v-if="form.contentPreset === 'story'">
+      <CardHeader class="pb-3">
+        <CardTitle class="flex items-center gap-2 text-base">
+          <BookOpen class="size-4 text-primary" />
+          เนื้อเรื่อง (Story Outline)
+        </CardTitle>
+        <CardDescription>
+          เขียนเรื่องย่อ เว้นบรรทัดเพื่อแบ่งเป็นตอน (1 ย่อหน้า = 1 ตอน)
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="space-y-4">
+        <!-- Story Overview -->
+        <div class="space-y-1.5">
+          <Label for="storyPremise">เรื่องย่อ (Synopsis)</Label>
+          <Textarea
+            id="storyPremise"
+            v-model="form.storyPremise"
+            rows="3"
+            placeholder="เว้นบรรทัดเพื่อแบ่งเป็นตอน — 1 ย่อหน้า = 1 ตอน"
+          />
+          <p class="text-[11px] text-muted-foreground">
+            เว้นบรรทัด (1 ย่อหน้า) เพื่อแบ่งเป็น 1 ตอน
+          </p>
+        </div>
+
+        <div class="space-y-1.5">
+          <Label for="storyCharacter">ตัวละคร / ฉากหลัก (คงเดิมทุกตอน)</Label>
+          <Textarea
+            id="storyCharacter"
+            v-model="form.storyCharacter"
+            rows="2"
+            placeholder="เช่น เด็กสาวผมสีเงิน ใส่ชุดนักเรียนสีน้ำเงิน ฉากเมืองแฟนตาซีตอนเย็น..."
+          />
+        </div>
+
+      </CardContent>
+    </Card>
+
+    <!-- Story Mode: Style & Settings -->
+    <Card v-if="form.contentPreset === 'story'">
+      <CardHeader class="pb-3">
+        <CardTitle class="flex items-center gap-2 text-base">
+          <SlidersHorizontal class="size-4 text-primary" />
+          สไตล์ & การตั้งค่า (Style & Settings)
+        </CardTitle>
+        <CardDescription>
+          สไตล์ภาพ โทนเสียงพากย์ และจำนวนตอน
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="space-y-4">
+        <!-- Shared Style -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <Label>สไตล์ภาพ (Style)</Label>
+            <Select v-model="form.style">
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="s in VISUAL_STYLES"
+                  :key="s.value"
+                  :value="s.value"
+                >
+                  {{ s.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div class="space-y-1.5">
+            <Label>โทนเสียงผู้พากย์</Label>
+            <Select v-model="form.voicePersona">
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="vp in VOICEOVER_PERSONAS"
+                  :key="vp.value"
+                  :value="vp.value"
+                >
+                  {{ vp.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <!-- Anime toggle for story style -->
+        <div class="rounded-md border p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <Sparkles class="size-4 text-primary" />
+              <div>
+                <Label class="text-xs font-medium">โหมดอนิเมะ (Anime)</Label>
+                <p class="text-[11px] text-muted-foreground">
+                  ใช้สไตล์อนิเมะแทนสไตล์ภาพจริงทุกตอน
+                </p>
+              </div>
+            </div>
+            <Switch v-model="form.animeEnabled" />
+          </div>
+
+          <div v-if="form.animeEnabled" class="space-y-1">
+            <Label class="text-xs">สไตล์อนิเมะ</Label>
+            <Select v-model="form.animeStyle">
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="a in ANIME_STYLES"
+                  :key="a.value"
+                  :value="a.value"
+                >
+                  {{ a.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <!-- Episode Count -->
+        <div class="space-y-1.5">
+          <Label>จำนวนตอน</Label>
+          <Select v-model="form.storyEpisodeCount">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="c in STORY_EPISODE_COUNTS"
+                :key="c.value"
+                :value="c.value"
+              >
+                {{ c.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+      </CardContent>
+    </Card>
+
+    <!-- Story Mode: Episodes -->
+    <Card v-if="form.contentPreset === 'story'">
+      <CardHeader class="pb-3">
+        <CardTitle class="flex items-center gap-2 text-base">
+          <Layers class="size-4 text-primary" />
+          เนื้อหาแต่ละตอน (Episodes)
+        </CardTitle>
+        <CardDescription>
+          กรอกบทพากย์ต่อเนื่องของแต่ละตอน (ฉากมาจากเรื่องย่ออัตโนมัติ)
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="space-y-2">
+        <div
+          v-for="(ep, idx) in form.storyEpisodes"
+          :key="idx"
+          class="rounded-md border p-3 space-y-2"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-semibold"
+            >
+              {{ idx + 1 }}
+            </span>
+            <span class="text-xs font-medium">ตอนที่ {{ idx + 1 }}</span>
+            <span class="text-[11px] text-muted-foreground ml-auto">≈ 10 วินาที</span>
+          </div>
+
+          <div class="space-y-1">
+            <Label class="text-xs">ฉาก (Scene) — จากเรื่องย่อ</Label>
+            <p class="rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground">
+              {{ storySegments[idx] || '—' }}
+            </p>
+          </div>
+
+          <div class="space-y-1">
+            <Label class="text-xs">บทพากย์ (Narration)</Label>
+            <Textarea
+              v-model="ep.narration"
+              rows="2"
+              placeholder="เช่น ทุกอย่างเริ่มต้นจากหนังสือเล่มหนึ่ง..."
+            />
+          </div>
         </div>
       </CardContent>
     </Card>

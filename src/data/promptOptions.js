@@ -89,6 +89,17 @@ export const VOICEOVER_PERSONAS = [
 export const CONTENT_PRESETS = [
   { value: 'product', label: 'สินค้าปักตะกร้า (TikTok Shop)' },
   { value: 'football-reel', label: 'Liverpool Reel (เพจฟุตบอล)' },
+  { value: 'story', label: 'Story Mode (เนื้อเรื่องต่อเนื่อง)' },
+]
+
+export const STORY_EPISODE_COUNTS = [
+  { value: 3, label: '3 ตอน' },
+  { value: 4, label: '4 ตอน' },
+]
+
+export const STORY_GENRES = [
+  { value: 'liverpool', label: 'เรื่องฟุตบอล (Liverpool)' },
+  { value: 'product', label: 'เรื่องสินค้า (ปักตะกร้า)' },
 ]
 
 export const ANIME_STYLES = [

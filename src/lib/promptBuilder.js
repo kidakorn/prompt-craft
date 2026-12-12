@@ -17,6 +17,31 @@ function findPromptText(list, value) {
 }
 
 /**
+ * Build the anonymized cartoon-player mascot section from a player profile.
+ * Real player name is only injected when the user opts in.
+ */
+function buildMascotSection(state) {
+  const player = LIVERPOOL_PLAYERS.find((p) => p.value === state.playerProfile)
+  const celeb = findPromptText(PLAYER_CELEBRATIONS, state.playerCelebration)
+  const role = player?.role || 'football player'
+  const traits = player?.traits || 'skillful, energetic playing style'
+  const personality = player?.personality || 'passionate, hardworking character'
+  const look = player?.look || 'athletic cartoon proportions'
+  const kitWear = player?.number
+    ? `wearing the team\u2019s number ${player.number} match kit`
+    : `dressed in the club\u2019s tracksuit as the team\u2019s manager`
+  const namePart = state.includeRealName && player?.name
+    ? `, loosely inspired by ${player.name}`
+    : ''
+  return {
+    id: 'mascot',
+    label: 'มาสคอตนักเตะ (Cartoon Player)',
+    content: `An original cartoon football character who embodies this personality: ${personality}; role as a ${role} known for ${traits}; appearance: ${look}; ${kitWear}, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
+    enabled: true,
+  }
+}
+
+/**
  * Build detailed, editable prompt sections from the form state.
  * Places framing/orientation and subject early so AI models respect 9:16 and product scope.
  */
@@ -111,24 +136,8 @@ export function buildPromptSections(state) {
 
   // 5.5 Cartoon Player Mascot (anonymized profile; real name only when opted-in)
   if (state.mascotEnabled) {
-    const player = LIVERPOOL_PLAYERS.find((p) => p.value === state.playerProfile)
-    const celeb = findPromptText(PLAYER_CELEBRATIONS, state.playerCelebration)
-    const role = player?.role || 'football player'
-    const traits = player?.traits || 'skillful, energetic playing style'
-    const personality = player?.personality || 'passionate, hardworking character'
-    const look = player?.look || 'athletic cartoon proportions'
-    const kitWear = player?.number
-      ? `wearing the team\u2019s number ${player.number} match kit`
-      : `dressed in the club\u2019s tracksuit as the team\u2019s manager`
-    const namePart = state.includeRealName && player?.name
-      ? `, loosely inspired by ${player.name}`
-      : ''
-    sections.push({
-      id: 'mascot',
-      label: 'มาสคอตนักเตะ (Cartoon Player)',
-      content: `An original cartoon football character who embodies this personality: ${personality}; role as a ${role} known for ${traits}; appearance: ${look}; ${kitWear}, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
-      enabled: true,
-    })
+    const mascot = buildMascotSection(state)
+    if (mascot) sections.push(mascot)
   }
 
   // 6. Anime Style (replaces photorealistic style when enabled)
@@ -223,6 +232,203 @@ export function assemblePrompt(sections) {
     .filter((sec) => sec.enabled && sec.content.trim())
     .map((sec) => sec.content.trim())
     .join('. ')
+}
+
+/**
+ * Split a synopsis into per-episode scene segments.
+ * A blank-line paragraph maps to one episode; the last paragraph is reused when
+ * there are fewer paragraphs than episodes.
+ */
+export function splitStorySegments(synopsis, count) {
+  const paragraphs = (synopsis || '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+
+  if (paragraphs.length === 0) {
+    return Array.from({ length: count }, (_, i) => `a key story beat for episode ${i + 1}`)
+  }
+
+  return Array.from({ length: count }, (_, i) =>
+    i < paragraphs.length ? paragraphs[i] : paragraphs[paragraphs.length - 1]
+  )
+}
+
+/**
+ * Build a connected multi-episode story: one prompt per episode sharing the same
+ * format, style and character continuity, with a narration that carries over
+ * from the previous episode. Returns [{ number, sections, prompt }].
+ */
+export function buildStoryPrompts(state) {
+  const episodes = state.storyEpisodes || []
+  const count = episodes.length || state.storyEpisodeCount || 3
+
+  const character = (state.storyCharacter || '').trim()
+  const segments = splitStorySegments(state.storyPremise, count)
+
+  // Shared style: anime style replaces the photorealistic style when enabled
+  let styleSection = null
+  if (state.animeEnabled) {
+    const animeText = findPromptText(ANIME_STYLES, state.animeStyle)
+    styleSection = {
+      id: 'style',
+      label: 'สไตล์ (Style)',
+      content: `${animeText || 'high-detail modern anime style'}, consistent character design across every episode, clean cel shading, no photorealistic skin texture`,
+      enabled: true,
+    }
+  } else {
+    const styleText = findPromptText(VISUAL_STYLES, state.style)
+    if (styleText) {
+      styleSection = {
+        id: 'style',
+        label: 'สไตล์ (Style)',
+        content: styleText,
+        enabled: true,
+      }
+    }
+  }
+
+  const persona =
+    findPromptText(VOICEOVER_PERSONAS, state.voicePersona) ||
+    'friendly, upbeat young Thai female voiceover, warm conversational tone'
+
+  const results = []
+
+  for (let i = 0; i < count; i += 1) {
+    const ep = episodes[i] || { narration: '' }
+    const number = i + 1
+    const sections = []
+
+    sections.push({
+      id: 'format',
+      label: 'รูปแบบและสัดส่วนภาพ (Format & Ratio)',
+      content:
+        'High-quality commercial video in vertical 9:16 portrait orientation (tall 9:16 mobile frame, 1080x1920, strictly vertical framing, not landscape)',
+      enabled: true,
+    })
+
+    sections.push({
+      id: 'story-context',
+      label: 'ตอนที่ (Episode)',
+      content: `Episode ${number} of ${count} of a continuous vertical story video (single ~10-second clip)`,
+      enabled: true,
+    })
+
+    sections.push({
+      id: 'subject',
+      label: 'ฉากของตอน (Scene)',
+      content: segments[i] || `a key story beat for episode ${number}`,
+      enabled: true,
+    })
+
+    if (character) {
+      sections.push({
+        id: 'character',
+        label: 'ตัวละคร/ฉากหลัก (Character)',
+        content: character,
+        enabled: true,
+      })
+    }
+
+    sections.push({
+      id: 'continuity',
+      label: 'ความต่อเนื่อง (Continuity)',
+      content:
+        number === 1
+          ? 'establish the main character and setting clearly'
+          : 'maintain the exact same character design, outfit, hairstyle, environment and color palette as the previous episode for seamless continuity',
+      enabled: true,
+    })
+
+    // Genre-specific context: football (Liverpool) or product (ปักตะกร้า)
+    if (state.storyGenre === 'product') {
+      const parts = []
+      parts.push(
+        state.productName.trim()
+          ? `Hero product focus: "${state.productName.trim()}" placed prominently in the foreground`
+          : 'Hero product focus placed prominently in the foreground'
+      )
+      const productImages = state.productImages || []
+      if (productImages.length > 0) {
+        parts.push(
+          `strictly reference the ${productImages.length} attached product image(s) as the exact source: preserve exact packaging shape, colors, logo, and label typography without altering or distorting the product`
+        )
+      }
+      if (state.productHighlights.trim()) {
+        parts.push(`visually highlight key product details: ${state.productHighlights.trim()}`)
+      }
+      sections.push({
+        id: 'product',
+        label: 'สินค้าปักตะกร้า (Product Reference)',
+        content: parts.join(', '),
+        enabled: true,
+      })
+    } else {
+      const footballText = findPromptText(FOOTBALL_SCENES, state.footballScene)
+      sections.push({
+        id: 'football-context',
+        label: 'บรรยากาศฟุตบอล (Football Scene)',
+        content: `${footballText || 'generic football stadium atmosphere'}, red-and-gold club crest closely resembling Liverpool FC\u2019s liver bird emblem, no printed player name, no sponsor logo, no identifiable real athlete`,
+        enabled: true,
+      })
+      const kitText = findPromptText(LIVERPOOL_KITS, state.kitChoice)
+      if (kitText) {
+        sections.push({
+          id: 'kit',
+          label: 'ชุดแข่ง (Kit)',
+          content: kitText,
+          enabled: true,
+        })
+      }
+      const mascot = buildMascotSection(state)
+      if (mascot) sections.push(mascot)
+    }
+
+    if (styleSection) sections.push(styleSection)
+
+    const narration = (ep.narration || '').trim()
+    if (narration) {
+      sections.push({
+        id: 'voiceover',
+        label: 'เสียงพากย์ (Voiceover)',
+        content: `spoken voiceover (${persona}): "${narration}" — continuous narration continuing from the previous episode, build and synchronize the video visuals to follow this narration beat-by-beat, keep the voiceover clear and prominent, do not render the narration as on-screen text`,
+        enabled: true,
+      })
+    }
+
+    sections.push({
+      id: 'safety',
+      label: 'ความปลอดภัยตัวตน (Likeness & IP)',
+      content:
+        'Fictional original characters only, no real public figure likeness, no celebrity or athlete resemblance, no trademarked logos or team badges',
+      enabled: true,
+    })
+
+    sections.push({
+      id: 'guardrails',
+      label: 'คุมคุณภาพภาพ (Quality Guardrails)',
+      content:
+        'Clean uncluttered frame, no floating shopping cart icons, no UI overlays, no watermarks, no distorted text, no blurry artifacts',
+      enabled: true,
+    })
+
+    results.push({
+      number,
+      sections,
+      prompt: assemblePrompt(sections),
+    })
+  }
+
+  return results
+}
+
+/**
+ * Join all episode prompts into one copy-ready block with separators.
+ */
+export function assembleStoryPrompts(episodes) {
+  return episodes
+    .map((ep) => `--- EPISODE ${ep.number} ---\n${ep.prompt}`)
+    .join('\n\n')
 }
 
 /**
