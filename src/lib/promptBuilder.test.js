@@ -319,12 +319,14 @@ describe('storyBuilder', () => {
     })
   })
 
-  it('establishes the character in episode 1 and carries continuity afterward', () => {
+  it('keeps continuity self-contained without referencing a previous episode', () => {
     const episodes = buildStoryPrompts(createStoryState())
 
     expect(episodes[0].prompt).toContain('establish the main character and setting clearly')
-    expect(episodes[1].prompt).toContain('maintain the exact same character design')
-    expect(episodes[2].prompt).toContain('as the previous episode')
+    expect(episodes[1].prompt).toContain('keep the character design, outfit, hairstyle, setting and color palette consistent')
+    episodes.forEach((ep) => {
+      expect(ep.prompt).not.toContain('previous episode')
+    })
   })
 
   it('includes the episode scene, shared character and persona narration', () => {
@@ -444,10 +446,33 @@ describe('splitStorySegments', () => {
     expect(segments).toEqual(['one.', 'two.', 'three.'])
   })
 
-  it('reuses the last paragraph when there are fewer paragraphs than episodes', () => {
+  it('spreads sentences across episodes instead of repeating a paragraph', () => {
     const segments = splitStorySegments('one.\n\ntwo.', 4)
 
-    expect(segments).toEqual(['one.', 'two.', 'two.', 'two.'])
+    expect(segments).toEqual([
+      'one.',
+      'two.',
+      'a key story beat for episode 3',
+      'a key story beat for episode 4',
+    ])
+  })
+
+  it('splits a single paragraph into one sentence per episode', () => {
+    const segments = splitStorySegments('one. two. three.', 3)
+
+    expect(segments).toEqual(['one.', 'two.', 'three.'])
+  })
+
+  it('groups extra paragraphs into episodes without dropping content', () => {
+    const segments = splitStorySegments('a.\n\nb.\n\nc.\n\nd.\n\ne.', 3)
+
+    expect(segments).toEqual(['a. b.', 'c. d.', 'e.'])
+  })
+
+  it('never repeats a scene segment when the synopsis is too short', () => {
+    const segments = splitStorySegments('only one.', 3)
+
+    expect(new Set(segments).size).toBe(segments.length)
   })
 
   it('falls back to generic beats for an empty synopsis', () => {

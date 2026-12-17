@@ -1,6 +1,6 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { Wand2, Sun, Moon, RotateCcw, History, Trash2, Database } from '@lucide/vue'
+import { Wand2, Sun, Moon, RotateCcw, History, Trash2, Database, Sparkles } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { Button } from '@/components/ui/button'
@@ -293,30 +293,39 @@ function resetAll() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground">
-    <Toaster position="top-right" rich-colors />
+  <div class="relative min-h-screen overflow-x-hidden bg-background text-foreground">
+    <Toaster position="top-right" rich-colors :offset="{ top: 76, right: 16 }" />
+
+    <!-- Decorative background blobs -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-32 -right-24 size-96 rounded-full bg-primary/10 blur-3xl dark:bg-primary/20"></div>
+      <div class="absolute top-1/3 -left-32 size-80 rounded-full bg-orange-300/20 blur-3xl dark:bg-orange-500/15"></div>
+      <div class="absolute bottom-0 right-1/4 size-72 rounded-full bg-rose-200/40 blur-3xl dark:bg-rose-500/15"></div>
+    </div>
 
     <!-- Header -->
-    <header class="border-b bg-card/60 backdrop-blur-sm sticky top-0 z-20">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5">
-          <div class="size-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
-            <Wand2 class="size-4" />
+    <header class="relative sticky top-0 z-20 border-b bg-card/95 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="size-10 rounded-2xl bg-gradient-to-br from-primary to-orange-400 text-primary-foreground flex items-center justify-center shadow-playful">
+            <Wand2 class="size-5" />
           </div>
           <div>
-            <h1 class="text-sm sm:text-base font-bold leading-none">PromptCraft Studio</h1>
-            <p class="text-[11px] text-muted-foreground hidden sm:block">
-              สินค้าปักตะกร้า • Liverpool Reel • Story Mode • โหมดอนิเมะ
+            <h1 class="font-display text-base sm:text-lg font-bold leading-none">
+              <span class="text-gradient-brand">PromptCraft</span> Studio
+            </h1>
+            <p class="text-[11px] text-muted-foreground hidden sm:block mt-0.5">
+              AI Image & Video Prompt Engineer
             </p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" class="h-8 gap-1.5 text-xs" @click="resetAll">
+          <Button type="button" variant="outline" size="sm" class="h-9 gap-1.5 rounded-full text-xs" @click="resetAll">
             <RotateCcw class="size-3.5" />
             เริ่มใหม่
           </Button>
-          <Button type="button" variant="ghost" size="icon" class="size-8" @click="toggleTheme">
+          <Button type="button" variant="ghost" size="icon" class="size-9 rounded-full" @click="toggleTheme">
             <Sun v-if="isDark" class="size-4" />
             <Moon v-else class="size-4" />
           </Button>
@@ -325,7 +334,21 @@ function resetAll() {
     </header>
 
     <!-- Main 2-Column Workspace -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <main class="relative max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <!-- Hero -->
+      <div class="mb-7">
+        <div class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[11px] font-semibold text-primary">
+          <Sparkles class="size-3.5" />
+          สร้าง Prompt ให้ปัง ในไม่กี่คลิก
+        </div>
+        <h2 class="font-display mt-3 text-2xl sm:text-3xl font-bold tracking-tight">
+          สร้าง Prompt <span class="text-gradient-brand">ภาพ & วิดีโอ</span> แบบมือโปร
+        </h2>
+        <p class="mt-2 max-w-2xl text-sm text-muted-foreground">
+          เลือกโหมดด้านล่าง กรอกรายละเอียด แล้วกดสร้าง Prompt — พร้อมคัดลอกไปใช้กับ AI ได้ทันที
+        </p>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-7">
           <PromptScopeForm
@@ -375,7 +398,7 @@ function resetAll() {
               <div
                 v-for="item in history"
                 :key="item.id"
-                class="flex items-start gap-2 border rounded-md p-2 hover:bg-accent/50 transition-colors"
+                class="flex items-start gap-2 border rounded-xl p-2.5 hover:bg-accent/50 hover:-translate-y-0.5 hover:shadow-sm transition-all"
               >
                 <button
                   type="button"
@@ -383,10 +406,10 @@ function resetAll() {
                   @click="loadFromHistory(item)"
                 >
                   <div class="flex items-center gap-1.5">
-                    <Badge variant="secondary" class="text-[10px] uppercase">{{ item.mode }}</Badge>
-                    <Badge v-if="item.preset === 'football-reel'" variant="default" class="text-[10px]">Liverpool</Badge>
-                    <Badge v-if="item.mode === 'story' || item.preset === 'story'" variant="default" class="text-[10px]">Story</Badge>
-                    <Badge v-if="item.ratio" variant="outline" class="text-[10px]">{{ item.ratio }}</Badge>
+                    <Badge variant="secondary" class="rounded-full text-[10px] uppercase">{{ item.mode }}</Badge>
+                    <Badge v-if="item.preset === 'football-reel'" variant="default" class="rounded-full text-[10px]">Liverpool</Badge>
+                    <Badge v-if="item.mode === 'story' || item.preset === 'story'" variant="default" class="rounded-full text-[10px]">Story</Badge>
+                    <Badge v-if="item.ratio" variant="outline" class="rounded-full text-[10px]">{{ item.ratio }}</Badge>
                     <span class="text-[10px] text-muted-foreground ml-auto">{{ item.createdAt }}</span>
                   </div>
                   <p class="text-xs text-muted-foreground line-clamp-2">{{ item.text }}</p>
@@ -395,7 +418,7 @@ function resetAll() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  class="size-6 shrink-0 text-muted-foreground hover:text-destructive"
+                  class="size-6 shrink-0 rounded-full text-muted-foreground hover:text-destructive"
                   @click="removeHistoryItem(item.id)"
                 >
                   <Trash2 class="size-3" />

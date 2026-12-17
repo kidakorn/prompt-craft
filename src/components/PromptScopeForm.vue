@@ -14,6 +14,7 @@ import {
   UserRound,
   BookOpen,
   Layers,
+  Check,
 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -75,6 +76,30 @@ const storySegments = computed(() =>
   splitStorySegments(props.form.storyPremise, props.form.storyEpisodeCount)
 )
 
+const presets = [
+  {
+    value: 'product',
+    title: 'สินค้าปักตะกร้า',
+    desc: 'รีวิวสินค้า TikTok Shop',
+    icon: ShoppingBag,
+    iconClass: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+  },
+  {
+    value: 'football-reel',
+    title: 'Liverpool Reel',
+    desc: 'คอนเทนต์เพจฟุตบอล',
+    icon: Trophy,
+    iconClass: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  },
+  {
+    value: 'story',
+    title: 'Story Mode',
+    desc: 'เนื้อเรื่องต่อเนื่อง 3–4 ตอน',
+    icon: BookOpen,
+    iconClass: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
+  },
+]
+
 // Handle image files for a target array (product or reference)
 function handleFiles(fileList, target) {
   const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'))
@@ -120,11 +145,11 @@ function removeImage(target, id) {
 <template>
   <div class="space-y-4">
     <!-- Content Preset -->
-    <Card>
+    <Card class="overflow-hidden">
       <CardHeader class="pb-3">
         <CardTitle class="flex items-center gap-2 text-base">
           <SlidersHorizontal class="size-4 text-primary" />
-          ประเภทคอนเทนต์ (Content Preset)
+          เลือกโหมดการใช้งาน (Preset)
         </CardTitle>
         <CardDescription>
           เลือกประเภทคอนเทนต์เพื่อปรับฟอร์มและ Prompt ให้ตรงกับงาน
@@ -132,25 +157,31 @@ function removeImage(target, id) {
       </CardHeader>
 
       <CardContent>
-        <Tabs
-          :model-value="form.contentPreset"
-          @update:model-value="(val) => emit('preset-change', val)"
-        >
-          <TabsList class="grid w-full grid-cols-3">
-            <TabsTrigger value="product" class="gap-1.5 text-xs">
-              <ShoppingBag class="size-4" />
-              สินค้าปักตะกร้า
-            </TabsTrigger>
-            <TabsTrigger value="football-reel" class="gap-1.5 text-xs">
-              <Trophy class="size-4" />
-              Liverpool Reel
-            </TabsTrigger>
-            <TabsTrigger value="story" class="gap-1.5 text-xs">
-              <BookOpen class="size-4" />
-              Story Mode
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <button
+            v-for="preset in presets"
+            :key="preset.value"
+            type="button"
+            class="group relative flex flex-col items-start gap-2 rounded-2xl border p-3 text-left transition-all"
+            :class="form.contentPreset === preset.value
+              ? 'border-primary/60 bg-primary/5 shadow-playful'
+              : 'border-border bg-card hover:border-primary/30 hover:bg-accent/40 hover:-translate-y-0.5'"
+            @click="emit('preset-change', preset.value)"
+          >
+            <span
+              class="flex size-9 items-center justify-center rounded-xl transition-transform group-hover:scale-110"
+              :class="preset.iconClass"
+            >
+              <component :is="preset.icon" class="size-5" />
+            </span>
+            <span class="text-sm font-semibold leading-tight">{{ preset.title }}</span>
+            <span class="text-[11px] leading-snug text-muted-foreground">{{ preset.desc }}</span>
+            <Check
+              v-if="form.contentPreset === preset.value"
+              class="absolute right-2.5 top-2.5 size-4 text-primary"
+            />
+          </button>
+        </div>
       </CardContent>
     </Card>
 
@@ -1010,8 +1041,13 @@ function removeImage(target, id) {
       </CardContent>
     </Card>
 
-    <Button type="button" size="lg" class="w-full gap-2" @click="emit('generate')">
-      <Wand2 class="size-4" />
+    <Button
+      type="button"
+      size="lg"
+      class="w-full gap-2 rounded-full bg-gradient-to-r from-primary to-orange-500 text-primary-foreground shadow-playful transition-all hover:brightness-105 active:scale-[0.99]"
+      @click="emit('generate')"
+    >
+      <Sparkles class="size-4" />
       สร้าง Prompt
     </Button>
   </div>

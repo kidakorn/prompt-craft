@@ -118,7 +118,7 @@ function sendToGemini() {
           type="button"
           variant="ghost"
           size="sm"
-          class="h-8 gap-1 text-xs"
+          class="h-8 gap-1 rounded-full text-xs"
           @click="emit('reset-all')"
         >
           <RotateCcw class="size-3.5" />
@@ -131,7 +131,7 @@ function sendToGemini() {
       <!-- Empty State -->
       <div
         v-if="!hasGenerated"
-        class="border border-dashed rounded-md p-8 text-center text-muted-foreground space-y-2"
+        class="border border-dashed rounded-2xl p-8 text-center text-muted-foreground space-y-2"
       >
         <FileText class="size-6 mx-auto opacity-60" />
         <p class="text-sm font-medium text-foreground">ยังไม่ได้สร้าง Prompt</p>
@@ -159,7 +159,12 @@ function sendToGemini() {
           />
 
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Button type="button" size="lg" class="w-full gap-2" @click="copyPrompt">
+            <Button
+              type="button"
+              size="lg"
+              class="w-full gap-2 rounded-full bg-gradient-to-r from-primary to-orange-500 text-primary-foreground shadow-playful transition-all hover:brightness-105 active:scale-[0.99]"
+              @click="copyPrompt"
+            >
               <Check v-if="copied" class="size-4" />
               <Copy v-else class="size-4" />
               {{ copied ? 'คัดลอกเรียบร้อยแล้ว' : 'คัดลอก Prompt ไปใช้งาน' }}
@@ -168,7 +173,7 @@ function sendToGemini() {
               type="button"
               size="lg"
               variant="secondary"
-              class="w-full gap-2"
+              class="w-full gap-2 rounded-full"
               @click="sendToGemini"
             >
               <Clapperboard class="size-4" />
@@ -237,7 +242,7 @@ function sendToGemini() {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="h-7 text-xs"
+                class="h-7 rounded-full text-xs"
                 @click="emit('quick-refine', item.id)"
               >
                 {{ item.label }}

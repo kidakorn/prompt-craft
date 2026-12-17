@@ -256,22 +256,66 @@ export function assemblePrompt(sections) {
 }
 
 /**
- * Split a synopsis into per-episode scene segments.
- * A blank-line paragraph maps to one episode; the last paragraph is reused when
- * there are fewer paragraphs than episodes.
+ * Split a paragraph into sentences using common end punctuation, newlines and
+ * Thai full-stop equivalents. Falls back to the whole text when it has no
+ * sentence punctuation.
+ */
+function splitIntoSentences(text) {
+  const trimmed = (text || '').trim()
+  if (!trimmed) return []
+  const parts = trimmed
+    .split(/(?<=[.!?…。！？])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return parts.length ? parts : [trimmed]
+}
+
+// Distribute `items` into `count` consecutive buckets as evenly as possible,
+// preserving order so nothing is dropped or repeated.
+function distributeEvenly(items, count) {
+  const base = Math.floor(items.length / count)
+  const extra = items.length % count
+  let cursor = 0
+  return Array.from({ length: count }, (_, i) => {
+    const size = base + (i < extra ? 1 : 0)
+    const bucket = items.slice(cursor, cursor + size)
+    cursor += size
+    return bucket
+  })
+}
+
+/**
+ * Split a synopsis into per-episode scene segments without repeating a scene.
+ * Blank-line paragraphs map to episodes; when there are fewer paragraphs than
+ * episodes the text is split into sentences and spread out, and any remaining
+ * episode receives a distinct fallback beat.
  */
 export function splitStorySegments(synopsis, count) {
+  const fallback = (i) => `a key story beat for episode ${i + 1}`
+
   const paragraphs = (synopsis || '')
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean)
 
   if (paragraphs.length === 0) {
-    return Array.from({ length: count }, (_, i) => `a key story beat for episode ${i + 1}`)
+    return Array.from({ length: count }, (_, i) => fallback(i))
   }
 
+  // Enough paragraphs: group them evenly so none is dropped or repeated.
+  if (paragraphs.length >= count) {
+    return distributeEvenly(paragraphs, count).map((parts) => parts.join(' '))
+  }
+
+  // Fewer paragraphs than episodes: break into sentences and spread them out.
+  const sentences = paragraphs.flatMap((p) => splitIntoSentences(p))
+  if (sentences.length >= count) {
+    return distributeEvenly(sentences, count).map((parts) => parts.join(' '))
+  }
+
+  // Not enough sentences: give each episode its own text or a distinct beat.
   return Array.from({ length: count }, (_, i) =>
-    i < paragraphs.length ? paragraphs[i] : paragraphs[paragraphs.length - 1]
+    i < sentences.length ? sentences[i] : fallback(i)
   )
 }
 
@@ -356,8 +400,8 @@ export function buildStoryPrompts(state) {
       label: 'ความต่อเนื่อง (Continuity)',
       content:
         number === 1
-          ? 'establish the main character and setting clearly'
-          : 'maintain the exact same character design, outfit, hairstyle, environment and color palette as the previous episode for seamless continuity',
+          ? 'establish the main character and setting clearly, with consistent character design, outfit, hairstyle, setting and color palette'
+          : 'keep the character design, outfit, hairstyle, setting and color palette consistent with the shared character description and art style',
       enabled: true,
     })
 
@@ -412,7 +456,7 @@ export function buildStoryPrompts(state) {
       sections.push({
         id: 'voiceover',
         label: 'เสียงพากย์ (Voiceover)',
-        content: `spoken voiceover (${persona}): "${narration}" — continuous narration continuing from the previous episode, build and synchronize the video visuals to follow this narration beat-by-beat, keep the voiceover clear and prominent, do not render the narration as on-screen text`,
+        content: `spoken voiceover (${persona}): "${narration}" — part of one continuous story narration, build and synchronize the video visuals to follow this narration beat-by-beat, keep the voiceover clear and prominent, do not render the narration as on-screen text`,
         enabled: true,
       })
     }

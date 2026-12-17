@@ -106,7 +106,7 @@ function sendToGemini(ep) {
           type="button"
           variant="ghost"
           size="sm"
-          class="h-8 gap-1 text-xs"
+          class="h-8 gap-1 rounded-full text-xs"
           @click="emit('regenerate')"
         >
           <RotateCcw class="size-3.5" />
@@ -119,7 +119,7 @@ function sendToGemini(ep) {
       <!-- Empty State -->
       <div
         v-if="!hasGenerated"
-        class="border border-dashed rounded-md p-8 text-center text-muted-foreground space-y-2"
+        class="border border-dashed rounded-2xl p-8 text-center text-muted-foreground space-y-2"
       >
         <BookOpen class="size-6 mx-auto opacity-60" />
         <p class="text-sm font-medium text-foreground">ยังไม่ได้สร้าง Prompt เนื้อเรื่อง</p>
@@ -158,7 +158,12 @@ function sendToGemini(ep) {
             />
 
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button type="button" size="lg" class="w-full gap-2" @click="copyEpisode(ep)">
+              <Button
+                type="button"
+                size="lg"
+                class="w-full gap-2 rounded-full bg-gradient-to-r from-primary to-orange-500 text-primary-foreground shadow-playful transition-all hover:brightness-105 active:scale-[0.99]"
+                @click="copyEpisode(ep)"
+              >
                 <Check v-if="copied" class="size-4" />
                 <Copy v-else class="size-4" />
                 คัดลอกตอนนี้
@@ -167,7 +172,7 @@ function sendToGemini(ep) {
                 type="button"
                 size="lg"
                 variant="secondary"
-                class="w-full gap-2"
+                class="w-full gap-2 rounded-full"
                 @click="sendToGemini(ep)"
               >
                 <Clapperboard class="size-4" />
@@ -180,7 +185,7 @@ function sendToGemini(ep) {
         <Button
           type="button"
           variant="outline"
-          class="w-full gap-2"
+          class="w-full gap-2 rounded-full"
           @click="copyAll"
         >
           <Check v-if="copiedAll" class="size-4" />
