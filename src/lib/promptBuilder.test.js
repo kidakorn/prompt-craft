@@ -195,7 +195,7 @@ describe('promptBuilder', () => {
     const mascot = sections.find((s) => s.id === 'mascot')
 
     expect(ids).toContain('mascot')
-    expect(mascot.content).toContain('box-to-box midfielder')
+    expect(mascot.content).toContain('central / defensive midfielder')
     expect(mascot.content).toContain('number 8 match kit')
     expect(mascot.content).toContain('confident, powerful box-to-box engine')
     expect(mascot.content).toContain('fictional original character, not a real person')
@@ -217,7 +217,7 @@ describe('promptBuilder', () => {
     expect(mascot.content).toContain('loosely inspired by Dominik Szoboszlai')
   })
 
-  it('describes the head coach with club tracksuit and no shirt number', () => {
+  it('describes the head coach with a touchline outfit and no shirt number', () => {
     const sections = buildPromptSections(
       createSampleState({
         contentPreset: 'football-reel',
@@ -229,7 +229,7 @@ describe('promptBuilder', () => {
     const mascot = sections.find((s) => s.id === 'mascot')
 
     expect(mascot.content).toContain('head coach')
-    expect(mascot.content).toContain('tracksuit as the team')
+    expect(mascot.content).toContain('coaching staff touchline outfit as the team')
     expect(mascot.content).not.toContain('number')
   })
 
@@ -260,7 +260,50 @@ describe('promptBuilder', () => {
 
     expect(kit).toBeTruthy()
     expect(kit.content).toContain('2026-27 Liverpool home kit')
-    expect(kit.content).toContain('maroon-red')
+    expect(kit.content).toContain('claret-red')
+  })
+
+  it('appends a sponsor-free guard to the kit', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        kitChoice: 'home',
+      })
+    )
+    const kit = sections.find((s) => s.id === 'kit')
+
+    expect(kit.content).toContain('no sponsor text or logo')
+    expect(kit.content).toContain('no old kit design')
+  })
+
+  it('describes the 2026-27 away kit with red shorts and white socks', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        kitChoice: 'away',
+      })
+    )
+    const kit = sections.find((s) => s.id === 'kit')
+
+    expect(kit.content).toContain('red shorts and white socks')
+  })
+
+  it('uses the coach touchline outfit as the kit when the head coach is selected', () => {
+    const sections = buildPromptSections(
+      createSampleState({
+        contentPreset: 'football-reel',
+        isProductMode: false,
+        mascotEnabled: true,
+        playerProfile: 'iraola',
+        kitChoice: 'home',
+      })
+    )
+    const kit = sections.find((s) => s.id === 'kit')
+
+    expect(kit.content).toContain('head coach touchline outfit')
+    expect(kit.content).not.toContain('2026-27 Liverpool home kit')
   })
 })
 
@@ -339,13 +382,22 @@ describe('storyBuilder', () => {
     })
   })
 
+  it('uses the coach touchline outfit as the kit for liverpool story when coach selected', () => {
+    const episodes = buildStoryPrompts(createStoryState({ playerProfile: 'iraola' }))
+
+    episodes.forEach((ep) => {
+      expect(ep.prompt).toContain('head coach touchline outfit')
+      expect(ep.prompt).not.toContain('2026-27 Liverpool home kit')
+    })
+  })
+
   it('builds an anonymized cartoon player as the main character for liverpool story', () => {
     const episodes = buildStoryPrompts(
       createStoryState({ playerProfile: 'szoboszlai', playerCelebration: 'knee-slide' })
     )
 
     episodes.forEach((ep) => {
-      expect(ep.prompt).toContain('box-to-box midfielder')
+      expect(ep.prompt).toContain('central / defensive midfielder')
       expect(ep.prompt).toContain('number 8 match kit')
       expect(ep.prompt).not.toContain('Dominik Szoboszlai')
     })

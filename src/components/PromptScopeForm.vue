@@ -482,6 +482,12 @@ function removeImage(target, id) {
               </SelectItem>
             </SelectContent>
           </Select>
+          <p
+            v-if="form.mascotEnabled && form.playerProfile === 'iraola'"
+            class="text-[11px] text-muted-foreground"
+          >
+            เลือกหัวหน้าโค้ช — ระบบจะใช้ชุดโค้ชให้อัตโนมัติ
+          </p>
         </div>
 
         <!-- Cartoon Player Mascot Mode -->
@@ -686,6 +692,12 @@ function removeImage(target, id) {
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <p
+                v-if="form.playerProfile === 'iraola'"
+                class="text-[11px] text-muted-foreground"
+              >
+                เลือกหัวหน้าโค้ช — ระบบจะใช้ชุดโค้ชให้อัตโนมัติ
+              </p>
             </div>
           </div>
 

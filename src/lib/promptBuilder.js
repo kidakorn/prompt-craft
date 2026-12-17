@@ -29,7 +29,7 @@ function buildMascotSection(state) {
   const look = player?.look || 'athletic cartoon proportions'
   const kitWear = player?.number
     ? `wearing the team\u2019s number ${player.number} match kit`
-    : `dressed in the club\u2019s tracksuit as the team\u2019s manager`
+    : `dressed in the club\u2019s 2026-27 coaching staff touchline outfit as the team\u2019s head coach`
   const namePart = state.includeRealName && player?.name
     ? `, loosely inspired by ${player.name}`
     : ''
@@ -39,6 +39,27 @@ function buildMascotSection(state) {
     content: `An original cartoon football character who embodies this personality: ${personality}; role as a ${role} known for ${traits}; appearance: ${look}; ${kitWear}, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
     enabled: true,
   }
+}
+
+// Standard sponsor-free guard so the model does not add old sponsors or
+// previous-season kit branding to the generated kit.
+const KIT_SPONSOR_GUARD =
+  'plain sponsor-free kit, no sponsor text or logo on the chest or sleeves, no old kit design, no brand marks other than adidas'
+
+// Choose the coach outfit when the selected character is the head coach.
+function resolveKitValue(state) {
+  const player = LIVERPOOL_PLAYERS.find((p) => p.value === state.playerProfile)
+  const isCoach = player && !player.number
+  const usesCharacter = state.mascotEnabled || state.contentPreset === 'story'
+  if (isCoach && usesCharacter) return 'coach'
+  return state.kitChoice
+}
+
+// Build the kit section text with the sponsor-free guard appended.
+function buildKitContent(state) {
+  const kitText = findPromptText(LIVERPOOL_KITS, resolveKitValue(state))
+  if (!kitText) return ''
+  return `${kitText}; ${KIT_SPONSOR_GUARD}`
 }
 
 /**
@@ -116,14 +137,14 @@ export function buildPromptSections(state) {
     sections.push({
       id: 'football-context',
       label: 'บรรยากาศฟุตบอล (Football Scene)',
-      content: `${sceneText || 'generic football stadium atmosphere'}, red-and-gold club crest closely resembling Liverpool FC\u2019s liver bird emblem, ${nameGuard}, no sponsor logo, no identifiable real athlete`,
+      content: `${sceneText || 'generic football stadium atmosphere'}, red-and-gold club crest closely resembling Liverpool FC\u2019s liver bird emblem, ${nameGuard}, no sponsor text or logo, no old kit design, no identifiable real athlete`,
       enabled: true,
     })
   }
 
-  // 5.25 Liverpool Kit (home / away / third / goalkeeper, close to real 2026-27)
+  // 5.25 Liverpool Kit (home / away / third / goalkeeper / coach, close to real 2026-27)
   if (state.contentPreset === 'football-reel') {
-    const kitText = findPromptText(LIVERPOOL_KITS, state.kitChoice)
+    const kitText = buildKitContent(state)
     if (kitText) {
       sections.push({
         id: 'kit',
@@ -368,10 +389,10 @@ export function buildStoryPrompts(state) {
       sections.push({
         id: 'football-context',
         label: 'บรรยากาศฟุตบอล (Football Scene)',
-        content: `${footballText || 'generic football stadium atmosphere'}, red-and-gold club crest closely resembling Liverpool FC\u2019s liver bird emblem, no printed player name, no sponsor logo, no identifiable real athlete`,
+        content: `${footballText || 'generic football stadium atmosphere'}, red-and-gold club crest closely resembling Liverpool FC\u2019s liver bird emblem, no printed player name, no sponsor text or logo, no old kit design, no identifiable real athlete`,
         enabled: true,
       })
-      const kitText = findPromptText(LIVERPOOL_KITS, state.kitChoice)
+      const kitText = buildKitContent(state)
       if (kitText) {
         sections.push({
           id: 'kit',
