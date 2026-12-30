@@ -202,6 +202,23 @@ describe('promptBuilder', () => {
     expect(output).not.toContain('Dominik Szoboszlai')
   })
 
+  it('only adds a mascot celebration to a reel when selected', () => {
+    const state = createSampleState({
+      contentPreset: 'football-reel',
+      mascotEnabled: true,
+      reelCelebration: 'none',
+    })
+
+    const withoutCelebration = buildPromptSections(state).find(({ id }) => id === 'mascot')
+    const withCelebration = buildPromptSections({
+      ...state,
+      reelCelebration: 'knee-slide',
+    }).find(({ id }) => id === 'mascot')
+
+    expect(withoutCelebration.content).not.toMatch(/knee.slide|energetic celebration/i)
+    expect(withCelebration.content).toMatch(/knee.slide/i)
+  })
+
   it('includes the real player name only when opted in', () => {
     const sections = buildPromptSections(
       createSampleState({

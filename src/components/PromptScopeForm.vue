@@ -82,21 +82,21 @@ const presets = [
     title: 'สินค้าปักตะกร้า',
     desc: 'รีวิวสินค้า TikTok Shop',
     icon: ShoppingBag,
-    iconClass: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+    iconClass: 'bg-accent text-primary',
   },
   {
     value: 'football-reel',
     title: 'Liverpool Reel',
     desc: 'คอนเทนต์เพจฟุตบอล',
     icon: Trophy,
-    iconClass: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+    iconClass: 'bg-accent text-primary',
   },
   {
     value: 'story',
     title: 'Story Mode',
     desc: 'เนื้อเรื่องต่อเนื่อง 3–4 ตอน',
     icon: BookOpen,
-    iconClass: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
+    iconClass: 'bg-accent text-primary',
   },
 ]
 
@@ -149,7 +149,7 @@ function removeImage(target, id) {
       <CardHeader class="pb-3">
         <CardTitle class="flex items-center gap-2 text-base">
           <SlidersHorizontal class="size-4 text-primary" />
-          เลือกโหมดการใช้งาน (Preset)
+          ประเภทงาน
         </CardTitle>
         <CardDescription>
           เลือกประเภทคอนเทนต์เพื่อปรับฟอร์มและ Prompt ให้ตรงกับงาน
@@ -157,15 +157,16 @@ function removeImage(target, id) {
       </CardHeader>
 
       <CardContent>
-        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <button
             v-for="preset in presets"
             :key="preset.value"
             type="button"
-            class="group relative flex flex-col items-start gap-2 rounded-2xl border p-3 text-left transition-all"
+            class="group relative grid grid-cols-[2.25rem_1fr] items-center gap-x-3 gap-y-1 rounded-xl border p-3 pr-8 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:flex sm:flex-col sm:items-start sm:gap-2"
             :class="form.contentPreset === preset.value
-              ? 'border-primary/60 bg-primary/5 shadow-playful'
-              : 'border-border bg-card hover:border-primary/30 hover:bg-accent/40 hover:-translate-y-0.5'"
+              ? 'border-primary bg-accent'
+              : 'border-border bg-card hover:border-primary/30 hover:bg-accent/40'"
+            :aria-pressed="form.contentPreset === preset.value"
             @click="emit('preset-change', preset.value)"
           >
             <span
@@ -175,7 +176,7 @@ function removeImage(target, id) {
               <component :is="preset.icon" class="size-5" />
             </span>
             <span class="text-sm font-semibold leading-tight">{{ preset.title }}</span>
-            <span class="text-[11px] leading-snug text-muted-foreground">{{ preset.desc }}</span>
+            <span class="col-start-2 text-xs leading-snug text-muted-foreground">{{ preset.desc }}</span>
             <Check
               v-if="form.contentPreset === preset.value"
               class="absolute right-2.5 top-2.5 size-4 text-primary"
@@ -289,104 +290,112 @@ function removeImage(target, id) {
     </Card>
 
     <!-- Anime Mode Card -->
-    <Card
-      v-if="form.contentPreset !== 'story'"
-      :class="form.animeEnabled ? 'border-primary/50' : ''"
-    >
-      <CardHeader class="py-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <Sparkles class="size-4 text-primary" />
-            <div>
-              <CardTitle class="text-sm">โหมดอนิเมะ (Anime Mode)</CardTitle>
-              <CardDescription class="text-xs">
-                แปลงเป็นตัวละครอนิเมะดั้งเดิม ไม่ลอกบุคคลจริง
-              </CardDescription>
+    <details v-if="form.contentPreset !== 'story'" class="rounded-xl border bg-card">
+      <summary class="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+        ตัวเลือกเสริม · อนิเมะและภาพอ้างอิง
+      </summary>
+      <div class="p-2 pt-0">
+        <Card
+          v-if="form.contentPreset !== 'story'"
+          :class="form.animeEnabled ? 'border-primary/50' : ''"
+        >
+          <CardHeader class="py-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <Sparkles class="size-4 text-primary" />
+                <div>
+                  <CardTitle class="text-sm">โหมดอนิเมะ (Anime Mode)</CardTitle>
+                  <CardDescription class="text-xs">
+                    แปลงเป็นตัวละครอนิเมะดั้งเดิม ไม่ลอกบุคคลจริง
+                  </CardDescription>
+                </div>
+              </div>
+              <Switch v-model="form.animeEnabled" />
             </div>
-          </div>
-          <Switch v-model="form.animeEnabled" />
-        </div>
-      </CardHeader>
+          </CardHeader>
 
-      <CardContent v-if="form.animeEnabled" class="space-y-3 pt-0">
-        <div class="space-y-1">
-          <Label class="text-xs">สไตล์อนิเมะ (Anime Style)</Label>
-          <Select v-model="form.animeStyle">
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="a in ANIME_STYLES"
-                :key="a.value"
-                :value="a.value"
-              >
-                {{ a.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div class="space-y-1">
-          <Label for="characterDesc" class="text-xs">รายละเอียดตัวละคร / ชุด / ฉาก</Label>
-          <Textarea
-            id="characterDesc"
-            v-model="form.characterDesc"
-            rows="2"
-            placeholder="เช่น นักเตะอนิเมะผมแดง ใส่ชุดโทนแดงขาว ไม่ระบุชื่อ ไม่มีหมายเลขเสื้อ..."
-          />
-        </div>
-
-        <!-- Person Reference Upload -->
-        <div class="space-y-2">
-          <div class="flex items-center gap-1.5">
-            <UserRound class="size-3.5 text-muted-foreground" />
-            <Label class="text-xs">รูปอ้างอิงบุคคล (ใช้เป็นแค่ท่าทาง/องค์ประกอบ)</Label>
-          </div>
-          <div
-            class="border border-dashed rounded-md p-3 text-center cursor-pointer transition-colors"
-            :class="isReferenceDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60'"
-            @click="referenceFileInputRef?.click()"
-            @dragover.prevent="isReferenceDragging = true"
-            @dragleave.prevent="isReferenceDragging = false"
-            @drop.prevent="onReferenceDrop"
-          >
-            <input
-              ref="referenceFileInputRef"
-              type="file"
-              accept="image/*"
-              multiple
-              class="hidden"
-              @change="onReferenceFileChange"
-            />
-            <Upload class="size-4 mx-auto mb-1 text-muted-foreground" />
-            <p class="text-xs font-medium">คลิกหรือลากรูปบุคคลมาวางที่นี่</p>
-            <p class="text-[11px] text-muted-foreground mt-0.5">
-              ระบบจะสั่งให้ "รีสไตล์เป็นตัวละครอนิเมะ" ไม่ลอกใบหน้าจริง
-            </p>
-          </div>
-
-          <div v-if="form.referenceImages.length > 0" class="grid grid-cols-4 gap-2">
-            <div
-              v-for="img in form.referenceImages"
-              :key="img.id"
-              class="relative border rounded-md overflow-hidden aspect-square bg-muted"
-            >
-              <img :src="img.url" :alt="img.name" class="w-full h-full object-cover" />
-              <button
-                type="button"
-                class="absolute top-1 right-1 bg-background/80 hover:bg-destructive hover:text-destructive-foreground rounded-full p-0.5"
-                @click="removeImage(form.referenceImages, img.id)"
-              >
-                <X class="size-3" />
-              </button>
+          <CardContent v-if="form.animeEnabled" class="space-y-3 pt-0">
+            <div class="space-y-1">
+              <Label class="text-xs">สไตล์อนิเมะ (Anime Style)</Label>
+              <Select v-model="form.animeStyle">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="a in ANIME_STYLES"
+                    :key="a.value"
+                    :value="a.value"
+                  >
+                    {{ a.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
 
-    <!-- Product Showcase / Affiliate Card -->
+            <div class="space-y-1">
+              <Label for="characterDesc" class="text-xs">รายละเอียดตัวละคร / ชุด / ฉาก</Label>
+              <Textarea
+                id="characterDesc"
+                v-model="form.characterDesc"
+                rows="2"
+                placeholder="เช่น นักเตะอนิเมะผมแดง ใส่ชุดโทนแดงขาว ไม่ระบุชื่อ ไม่มีหมายเลขเสื้อ..."
+              />
+            </div>
+
+            <!-- Person Reference Upload -->
+            <div class="space-y-2">
+              <div class="flex items-center gap-1.5">
+                <UserRound class="size-3.5 text-muted-foreground" />
+                <Label class="text-xs">รูปอ้างอิงบุคคล (ใช้เป็นแค่ท่าทาง/องค์ประกอบ)</Label>
+              </div>
+              <div
+                class="border border-dashed rounded-md p-3 text-center cursor-pointer transition-colors"
+                :class="isReferenceDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60'"
+                @click="referenceFileInputRef?.click()"
+                @dragover.prevent="isReferenceDragging = true"
+                @dragleave.prevent="isReferenceDragging = false"
+                @drop.prevent="onReferenceDrop"
+              >
+                <input
+                  ref="referenceFileInputRef"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  class="hidden"
+                  @change="onReferenceFileChange"
+                />
+                <Upload class="size-4 mx-auto mb-1 text-muted-foreground" />
+                <p class="text-xs font-medium">คลิกหรือลากรูปบุคคลมาวางที่นี่</p>
+                <p class="text-[11px] text-muted-foreground mt-0.5">
+                  ระบบจะสั่งให้ "รีสไตล์เป็นตัวละครอนิเมะ" ไม่ลอกใบหน้าจริง
+                </p>
+              </div>
+
+              <div v-if="form.referenceImages.length > 0" class="grid grid-cols-4 gap-2">
+                <div
+                  v-for="img in form.referenceImages"
+                  :key="img.id"
+                  class="relative border rounded-md overflow-hidden aspect-square bg-muted"
+                >
+                  <img :src="img.url" :alt="img.name" class="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    class="absolute top-1 right-1 bg-background/80 hover:bg-destructive hover:text-destructive-foreground rounded-full p-0.5"
+                    @click="removeImage(form.referenceImages, img.id)"
+                  >
+                    <X class="size-3" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <!-- Product Showcase / Affiliate Card -->
+      </div>
+    </details>
+
     <Card v-if="form.contentPreset === 'product'" :class="form.isProductMode ? 'border-primary/50' : ''">
       <CardHeader class="py-3">
         <div class="flex items-center justify-between gap-2">
@@ -559,12 +568,13 @@ function removeImage(target, id) {
             </div>
 
             <div class="space-y-1">
-              <Label class="text-xs">ท่าฉลอง (Celebration)</Label>
-              <Select v-model="form.playerCelebration">
-                <SelectTrigger>
+              <Label for="reel-celebration" class="text-xs">ท่าฉลอง (ไม่บังคับ)</Label>
+              <Select v-model="form.reelCelebration">
+                <SelectTrigger id="reel-celebration">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">ไม่ระบุท่าฉลอง</SelectItem>
                   <SelectItem
                     v-for="c in PLAYER_CELEBRATIONS"
                     :key="c.value"
@@ -1041,14 +1051,16 @@ function removeImage(target, id) {
       </CardContent>
     </Card>
 
-    <Button
-      type="button"
-      size="lg"
-      class="w-full gap-2 rounded-full bg-gradient-to-r from-primary to-orange-500 text-primary-foreground shadow-playful transition-all hover:brightness-105 active:scale-[0.99]"
-      @click="emit('generate')"
-    >
-      <Sparkles class="size-4" />
-      สร้าง Prompt
-    </Button>
+    <div class="sticky bottom-0 z-10 -mx-1 rounded-xl border bg-card/95 p-2 shadow-sm backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+      <Button
+        type="button"
+        size="lg"
+        class="min-h-11 w-full gap-2 rounded-lg font-semibold"
+        @click="emit('generate')"
+      >
+        <Sparkles class="size-4" />
+        สร้าง Prompt
+      </Button>
+    </div>
   </div>
 </template>

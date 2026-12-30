@@ -22,7 +22,11 @@ function findPromptText(list, value) {
  */
 function buildMascotSection(state) {
   const player = LIVERPOOL_PLAYERS.find((p) => p.value === state.playerProfile)
-  const celeb = findPromptText(PLAYER_CELEBRATIONS, state.playerCelebration)
+  const isReel = state.contentPreset === 'football-reel'
+  const selectedCelebration = isReel ? state.reelCelebration : state.playerCelebration
+  const celebration = findPromptText(PLAYER_CELEBRATIONS, selectedCelebration)
+    || (isReel ? '' : 'performing an energetic celebration')
+  const celebrationPart = celebration ? `, ${celebration}` : ''
   const role = player?.role || 'football player'
   const traits = player?.traits || 'skillful, energetic playing style'
   const personality = player?.personality || 'passionate, hardworking character'
@@ -36,7 +40,7 @@ function buildMascotSection(state) {
   return {
     id: 'mascot',
     label: 'มาสคอตนักเตะ (Cartoon Player)',
-    content: `An original cartoon football character who embodies this personality: ${personality}; role as a ${role} known for ${traits}; appearance: ${look}; ${kitWear}, ${celeb || 'performing an energetic celebration'}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
+    content: `An original cartoon football character who embodies this personality: ${personality}; role as a ${role} known for ${traits}; appearance: ${look}; ${kitWear}${celebrationPart}; stylized cartoon mascot design, exaggerated expressive facial features that reflect the character\u2019s personality, clean bold linework${namePart}; fictional original character, not a real person`,
     enabled: true,
   }
 }

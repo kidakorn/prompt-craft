@@ -36,7 +36,7 @@ const props = defineProps({
 const emit = defineEmits(['regenerate'])
 
 const activeEpisode = ref('1')
-const copied = ref(false)
+const copiedEpisode = ref(null)
 const copiedAll = ref(false)
 
 // Jump back to the first episode whenever the story is regenerated
@@ -52,11 +52,16 @@ async function copyEpisode(ep) {
     toast.error('ยังไม่มีข้อความสำหรับคัดลอก')
     return
   }
-  await navigator.clipboard.writeText(ep.prompt)
-  copied.value = true
+  try {
+    await navigator.clipboard.writeText(ep.prompt)
+  } catch {
+    toast.error('คัดลอกไม่สำเร็จ กรุณาคัดลอกจากช่องข้อความ')
+    return
+  }
+  copiedEpisode.value = ep.number
   toast.success(`คัดลอกตอนที่ ${ep.number} แล้ว`)
   setTimeout(() => {
-    copied.value = false
+    copiedEpisode.value = null
   }, 1800)
 }
 
@@ -66,7 +71,12 @@ async function copyAll() {
     toast.error('ยังไม่มีข้อความสำหรับคัดลอก')
     return
   }
-  await navigator.clipboard.writeText(text)
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    toast.error('คัดลอกทุกตอนไม่สำเร็จ กรุณาลองอีกครั้ง')
+    return
+  }
   copiedAll.value = true
   toast.success('คัดลอกทุกตอนพร้อมใช้งานแล้ว')
   setTimeout(() => {
@@ -95,7 +105,7 @@ function sendToGemini(ep) {
         <div>
           <CardTitle class="flex items-center gap-2 text-base">
             <FileText class="size-4 text-primary" />
-            Prompt เนื้อเรื่อง (Story Mode)
+            Prompt รายตอน
           </CardTitle>
           <CardDescription>
             เจนวิดีโอทีละตอน (~10 วิ) แล้วนำมาเรียงต่อกัน
@@ -128,12 +138,12 @@ function sendToGemini(ep) {
 
       <template v-else>
         <Tabs :model-value="activeEpisode" @update:model-value="(v) => (activeEpisode = v)">
-          <TabsList class="grid w-full" :style="{ gridTemplateColumns: `repeat(${episodes.length}, minmax(0, 1fr))` }">
+          <TabsList class="flex h-auto w-full flex-wrap justify-start gap-1">
             <TabsTrigger
               v-for="ep in episodes"
               :key="ep.number"
               :value="String(ep.number)"
-              class="gap-1.5 text-xs"
+              class="min-h-10 flex-none px-3 text-sm"
             >
               ตอนที่ {{ ep.number }}
             </TabsTrigger>
@@ -145,38 +155,40 @@ function sendToGemini(ep) {
             :value="String(ep.number)"
             class="space-y-3 pt-3"
           >
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label :for="`episode-${ep.number}`" class="text-sm font-semibold">Prompt ตอนที่ {{ ep.number }}</label>
               <Badge variant="outline" class="text-[11px]">
                 ตอนที่ {{ ep.number }} / {{ episodes.length }} · {{ ep.prompt.length }} ตัวอักษร
               </Badge>
             </div>
 
             <Textarea
+              :id="`episode-${ep.number}`"
               v-model="ep.prompt"
               rows="8"
-              class="text-sm leading-relaxed"
+              class="bg-muted/40 text-sm leading-relaxed"
             />
 
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button
                 type="button"
                 size="lg"
-                class="w-full gap-2 rounded-full bg-gradient-to-r from-primary to-orange-500 text-primary-foreground shadow-playful transition-all hover:brightness-105 active:scale-[0.99]"
+                class="min-h-11 w-full gap-2 rounded-lg font-semibold"
                 @click="copyEpisode(ep)"
               >
-                <Check v-if="copied" class="size-4" />
+                <Check v-if="copiedEpisode === ep.number" class="size-4" />
                 <Copy v-else class="size-4" />
-                คัดลอกตอนนี้
+                {{ copiedEpisode === ep.number ? 'คัดลอกแล้ว' : 'คัดลอกตอนนี้' }}
               </Button>
               <Button
                 type="button"
                 size="lg"
                 variant="secondary"
-                class="w-full gap-2 rounded-full"
+                class="w-full gap-2 rounded-lg"
                 @click="sendToGemini(ep)"
               >
                 <Clapperboard class="size-4" />
-                ส่งไป Gemini สร้างวิดีโอ
+                เปิด Gemini
               </Button>
             </div>
           </TabsContent>
@@ -185,12 +197,12 @@ function sendToGemini(ep) {
         <Button
           type="button"
           variant="outline"
-          class="w-full gap-2 rounded-full"
+          class="w-full gap-2 rounded-lg"
           @click="copyAll"
         >
           <Check v-if="copiedAll" class="size-4" />
           <Copy v-else class="size-4" />
-          คัดลอกทุกตอนรวมกัน
+          {{ copiedAll ? 'คัดลอกทุกตอนแล้ว' : 'คัดลอกทุกตอน' }}
         </Button>
       </template>
     </CardContent>

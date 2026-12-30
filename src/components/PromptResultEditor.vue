@@ -45,6 +45,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  fromHistory: Boolean,
   hasGenerated: {
     type: Boolean,
     default: false,
@@ -61,6 +62,7 @@ const emit = defineEmits([
 
 const customFixNote = ref('')
 const copied = ref(false)
+const activeTab = ref('sections')
 
 const finalPrompt = computed(() =>
   props.isRawMode ? props.rawPrompt : props.assembledPrompt
@@ -71,7 +73,12 @@ async function copyPrompt() {
     toast.error('ยังไม่มีข้อความสำหรับคัดลอก')
     return
   }
-  await navigator.clipboard.writeText(finalPrompt.value)
+  try {
+    await navigator.clipboard.writeText(finalPrompt.value)
+  } catch {
+    toast.error('คัดลอกไม่สำเร็จ กรุณาคัดลอกจากช่องข้อความ')
+    return
+  }
   copied.value = true
   toast.success('คัดลอก Prompt พร้อมใช้งานแล้ว')
   setTimeout(() => {
@@ -107,7 +114,7 @@ function sendToGemini() {
         <div>
           <CardTitle class="flex items-center gap-2 text-base">
             <FileText class="size-4 text-primary" />
-            Prompt พร้อมใช้งาน (Single Output)
+            {{ fromHistory ? 'Prompt จากประวัติ' : 'ตัวแก้ไข Prompt' }}
           </CardTitle>
           <CardDescription>
             แก้ไขจุดที่ไม่ตรงสโคป แล้วคัดลอกไปวางใน AI ได้ทันที
@@ -135,23 +142,24 @@ function sendToGemini() {
       >
         <FileText class="size-6 mx-auto opacity-60" />
         <p class="text-sm font-medium text-foreground">ยังไม่ได้สร้าง Prompt</p>
-        <p class="text-xs">กรอกข้อมูลด้านซ้ายแล้วกดปุ่ม "สร้าง Prompt"</p>
+        <p class="text-xs">กรอกข้อมูลในฟอร์มแล้วกดปุ่ม "สร้าง Prompt"</p>
       </div>
 
       <template v-else>
         <!-- Unified Final Prompt Box + Copy Button -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <Label class="text-xs font-semibold text-muted-foreground">ผลลัพธ์รวม (Prompt เดียว)</Label>
+            <Label for="final-prompt" class="text-sm font-semibold">ข้อความ Prompt</Label>
             <Badge variant="outline" class="text-[11px]">
               {{ finalPrompt.length }} ตัวอักษร
             </Badge>
           </div>
 
           <Textarea
+            id="final-prompt"
             :model-value="finalPrompt"
             rows="6"
-            class="text-sm leading-relaxed"
+            class="bg-muted/40 text-sm leading-relaxed"
             @update:model-value="(val) => {
               emit('update:isRawMode', true)
               emit('update:rawPrompt', val)
@@ -162,7 +170,7 @@ function sendToGemini() {
             <Button
               type="button"
               size="lg"
-              class="w-full gap-2 rounded-full bg-gradient-to-r from-primary to-orange-500 text-primary-foreground shadow-playful transition-all hover:brightness-105 active:scale-[0.99]"
+              class="min-h-11 w-full gap-2 rounded-lg font-semibold"
               @click="copyPrompt"
             >
               <Check v-if="copied" class="size-4" />
@@ -173,30 +181,37 @@ function sendToGemini() {
               type="button"
               size="lg"
               variant="secondary"
-              class="w-full gap-2 rounded-full"
+              class="w-full gap-2 rounded-lg"
               @click="sendToGemini"
             >
               <Clapperboard class="size-4" />
-              ส่งไป Gemini สร้างวิดีโอ
+              เปิด Gemini
             </Button>
           </div>
         </div>
 
-        <Separator />
+        <Separator v-if="!fromHistory" />
 
-        <!-- Quick & Section Scope Adjustments -->
-        <Tabs
-          :model-value="isRawMode ? 'quick' : 'sections'"
-          @update:model-value="(val) => emit('update:isRawMode', val === 'quick')"
+        <p v-if="!fromHistory && isRawMode" class="text-sm text-muted-foreground">
+          กำลังแก้ข้อความรวม หากกลับไปแก้รายส่วน ข้อความรวมที่แก้ไว้จะถูกแทนที่
+        </p>
+        <Button
+          v-if="!fromHistory && isRawMode"
+          type="button"
+          variant="outline"
+          @click="emit('update:isRawMode', false)"
         >
+          กลับไปใช้ข้อความจากรายส่วน
+        </Button>
+        <Tabs v-if="!fromHistory && !isRawMode" v-model="activeTab">
           <TabsList class="grid w-full grid-cols-2">
             <TabsTrigger value="sections" class="gap-1.5 text-xs">
               <Layers class="size-3.5" />
-              แก้ทีละจุด (Scope)
+              แก้รายส่วน
             </TabsTrigger>
             <TabsTrigger value="quick" class="gap-1.5 text-xs">
               <Pencil class="size-3.5" />
-              ปรับด่วน (Quick Fix)
+              ปรับด่วน
             </TabsTrigger>
           </TabsList>
 
